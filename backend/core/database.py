@@ -23,7 +23,31 @@ EXERCISES_USERID_FK_NAME = "fk_exercises_userid_users"
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+
+def sqlalchemy_database_url(raw_url):
+    # MySQL hosts like Aiven show the address as
+    # mysql://user:password@host:port/defaultdb?ssl-mode=REQUIRED
+    # SQLAlchemy needs to be told which driver to use, and mysql-connector doesn't
+    # understand "ssl-mode" (it already uses an encrypted connection when the server
+    # offers one). I fix both here so I can paste the address exactly as it's shown.
+    if not raw_url:
+        return raw_url
+    url = raw_url.strip()
+    if url.startswith("mysql://"):
+        url = "mysql+mysqlconnector://" + url[len("mysql://"):]
+    if "?" in url:
+        address, query = url.split("?", 1)
+        keptOptions = []
+        for option in query.split("&"):
+            if option and not option.lower().startswith("ssl-mode="):
+                keptOptions.append(option)
+        url = address
+        if keptOptions:
+            url += "?" + "&".join(keptOptions)
+    return url
+
+
+DATABASE_URL = sqlalchemy_database_url(os.getenv("DATABASE_URL"))
 
 # Create the engine and base class (pre_ping avoids hung queries on stale MySQL connections)
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=3600)

@@ -144,13 +144,7 @@ The order matters: Firebase first, then the database and API, then the website.
 
 ### 2. MySQL database
 
-Any MySQL 8 or MariaDB host works. Aiven has a free MySQL plan: create the service and copy its host, port, user, password and database name. The API's `DATABASE_URL` is written as:
-
-```
-mysql+mysqlconnector://USER:PASSWORD@HOST:PORT/DATABASE
-```
-
-Leave off any `?ssl-mode=...` part; the driver uses an encrypted connection on its own when the server offers one.
+Any MySQL 8 or MariaDB host works. Aiven has a free MySQL plan: create the service and copy its **Service URI**. That address goes into the API's `DATABASE_URL` exactly as Aiven shows it (`mysql://user:password@host:port/defaultdb?ssl-mode=REQUIRED`). The API adds the driver name and drops `ssl-mode` itself, and the driver still uses an encrypted connection.
 
 ### 3. API on Render
 

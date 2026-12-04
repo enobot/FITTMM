@@ -12,7 +12,8 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
-      # MySQL 8 or MariaDB, e.g. mysql+mysqlconnector://user:password@host:port/defaultdb
+      # MySQL 8 or MariaDB. Aiven's "Service URI" can be pasted as it is
+      # (mysql://user:password@host:port/defaultdb?ssl-mode=REQUIRED)
       - key: DATABASE_URL
         sync: false
       # The Firebase project the apps sign in with (Project settings > Project ID)

@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-from core.database import Base
+from core.database import Base, sqlalchemy_database_url
 
 from logging.config import fileConfig
 
@@ -16,7 +16,8 @@ load_dotenv()
 config = context.config
 
 # set the alembic url to the one in the .env file
-database_url = os.getenv("DATABASE_URL")
+# Same clean-up as the app, so a pasted mysql:// address works for migrations too
+database_url = sqlalchemy_database_url(os.getenv("DATABASE_URL"))
 config.set_main_option("sqlalchemy.url", database_url)
 
 # Interpret the config file for Python logging.
