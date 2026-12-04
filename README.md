@@ -57,7 +57,7 @@ Browser (React on GitHub Pages)
                                                        └──▶ YouTube Data API (cached)
 ```
 
-- **Signing in.** Firebase handles the Google popup and the OAuth code exchange, then gives the app an ID token. The app sends that token with every API request, and the API checks it with firebase-admin. The first request from a new account creates its row in the `users` table.
+- **Signing in.** Firebase opens Google's sign-in popup and handles the back and forth with Google, then gives the app an ID token. The app sends that token with every API request, and the API checks it with firebase-admin. The first request from a new account creates its row in the `users` table.
 - **Data.** Every page calls the API through `src/api/workoutApi.js` and `src/api/accountApi.js`. The API validates the request with Pydantic and saves it with SQLAlchemy.
 - **Database tables:** `users`, `weight_entries`, `workout_plans`, `workouts`, `exercises`, `workout_exercises`, `workout_sessions`, `user_progress`, `video_cache`. Alembic migrations create them; the API seeds the exercise library on startup.
 - **GitHub Pages.** The site lives under `/FITMM/`, so the build sets `PUBLIC_URL` and React Router's `basename`. GitHub Pages shows `404.html` (a copy of the app) for unknown paths, so links like `/FITMM/volume` still open the app.
