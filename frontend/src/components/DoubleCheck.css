@@ -1,7 +1,7 @@
 .doublecheck {
   min-height: 100vh;
-  background: #f5f6f8;
-  color: #263645;
+  background: var(--concrete);
+  color: var(--ink);
   padding: 70px 34px 20px;
   box-sizing: border-box;
   display: flex;
@@ -31,8 +31,8 @@
 }
 
 .doublecheck-btn {
-  background: #5f5ce6;
-  color: #fff;
+  background: var(--action);
+  color: var(--action-ink);
   border: none;
   border-radius: 5px;
   padding: 10px 22px;
@@ -41,8 +41,8 @@
 }
 
 .doublecheck-panel {
-  border: 2px solid #c8d5e2;
-  background: #f7f9fb;
+  border: 2px solid var(--rule);
+  background: var(--concrete);
   padding: 12px 18px 18px;
   width: 100%;
   max-width: 980px;
@@ -65,8 +65,8 @@
 }
 
 .doublecheck-card {
-  border: 2px solid #c8d5e2;
-  background: #fff;
+  border: 2px solid var(--rule);
+  background: var(--paper);
   width: 100%;
   max-width: 170px;
   min-height: 165px;
@@ -87,7 +87,7 @@
 }
 
 .doublecheck-item input {
-  accent-color: #5f5ce6;
+  accent-color: var(--action);
 }
 
 .doublecheck-rest {
@@ -95,7 +95,7 @@
   display: grid;
   place-items: center;
   font-weight: 700;
-  color: #495968;
+  color: var(--ink-soft);
 }
 
 .doublecheck-dots {
@@ -109,10 +109,25 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid #b9c6d3;
-  background: #f5f6f8;
+  border: 2px solid var(--rule);
+  background: var(--concrete);
 }
 
 .doublecheck-dot--active {
-  border-color: #4f94f0;
+  border-color: var(--action);
+}
+
+@media (max-width: 480px) {
+  .doublecheck {
+    padding: 32px 12px 20px;
+  }
+
+  .doublecheck-panel {
+    padding: 10px;
+  }
+
+  .doublecheck-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }

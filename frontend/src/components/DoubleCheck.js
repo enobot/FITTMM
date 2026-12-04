@@ -75,7 +75,7 @@ function DoubleCheck() {
             className="doublecheck-btn"
             onClick={() =>
               navigate("/listOfExercises", {
-                state: { selectedByDay, source: flowSource },
+                state: { selectedByDay, source: flowSource, planMeta, workoutDays: location.state?.workoutDays },
               })
             }
           >

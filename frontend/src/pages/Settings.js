@@ -6,6 +6,7 @@ import ProfileForm from "../components/ProfileForm";
 import { PasswordInput } from "../auth/AuthLayout";
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme";
+import { FEATURES } from "../config/mode";
 import {
   addWeight,
   deleteAccountData,
@@ -455,17 +456,23 @@ function SecuritySection() {
           <span className="set-muted">Email</span>
           <strong>{user.email}</strong>
         </span>
-        <span className={`set-badge ${user.emailVerified ? "set-badge--ok" : ""}`}>
-          {user.emailVerified ? "Verified" : "Not verified"}
-        </span>
+        {FEATURES.emailVerification ? (
+          <span className={`set-badge ${user.emailVerified ? "set-badge--ok" : ""}`}>
+            {user.emailVerified ? "Verified" : "Not verified"}
+          </span>
+        ) : null}
       </div>
 
       <h3 className="set-h3">Ways to sign in</h3>
       <ul className="set-methods">
         {[
           ["password", "Email and password", null],
-          ["google.com", "Google", "google"],
-          ["apple.com", "Apple", "apple"],
+          ...(FEATURES.socialSignIn
+            ? [
+                ["google.com", "Google", "google"],
+                ["apple.com", "Apple", "apple"],
+              ]
+            : []),
         ].map(([id, label, which]) => {
           const on = providers.includes(id);
           return (
@@ -492,7 +499,7 @@ function SecuritySection() {
       <Notice notice={notice} />
 
       <PasswordForm hasPassword={hasPassword} onDone={refresh} />
-      <PhoneForm phoneNumber={user.phoneNumber} onDone={refresh} />
+      {FEATURES.recoveryPhone ? <PhoneForm phoneNumber={user.phoneNumber} onDone={refresh} /> : null}
     </>
   );
 }
@@ -597,7 +604,9 @@ function DataSection({ onWiped }) {
       <div className="set-danger">
         <div>
           <h3 className="set-h3">Delete account</h3>
-          <p className="set-muted">Permanently deletes your FITTMM account and everything in it, on the web and Android.</p>
+          <p className="set-muted">{FEATURES.androidSync
+              ? "Permanently deletes your FITTMM account and everything in it, on the web and Android."
+              : "Permanently deletes your FITTMM account and everything in it from this browser."}</p>
         </div>
         <button type="button" className="f-btn f-btn--danger" onClick={() => setDialog("delete")}>
           Delete account

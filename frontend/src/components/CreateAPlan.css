@@ -1,12 +1,12 @@
 .create-a-plan {
-  --plan-purple: #7c3aed;
-  --plan-purple-hover: #6d28d9;
-  --plan-purple-soft: rgba(124, 58, 237, 0.12);
-  --plan-ink: #1e1b4b;
-  --plan-text: #334155;
+  --plan-purple: var(--action);
+  --plan-purple-hover: var(--action-hover);
+  --plan-purple-soft: color-mix(in srgb, var(--action) 14%, transparent);
+  --plan-ink: var(--ink);
+  --plan-text: var(--ink-soft);
 
   min-height: 100vh;
-  background-color: #ffffff;
+  background-color: var(--concrete);
   color: var(--plan-text);
   display: flex;
   flex-direction: column;
@@ -17,14 +17,14 @@
   display: flex;
   align-items: center;
   padding: 12px 20px;
-  background-color: #fff;
+  background-color: var(--concrete);
 }
 
 .create-a-plan-exit {
   padding: 8px 14px;
   font-size: 0.9rem;
   background: transparent;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--rule);
   border-radius: 8px;
   color: var(--plan-text);
   cursor: pointer;
@@ -45,7 +45,7 @@
 }
 
 .create-a-plan-card {
-  background-color: #fff;
+  background-color: transparent;
   border-radius: 12px;
   overflow: visible;
 }
@@ -82,10 +82,12 @@
 
 .create-a-plan-headline {
   margin: 28px 0 12px;
-  font-size: 1.45rem;
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  line-height: 1;
   font-weight: 700;
   color: var(--plan-ink);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .create-a-plan-sub {
@@ -93,7 +95,7 @@
   max-width: 28rem;
   font-size: 0.95rem;
   line-height: 1.5;
-  color: #64748b;
+  color: var(--ink-faint);
 }
 
 .create-a-plan-fieldset--days {
@@ -109,7 +111,8 @@
 
 .create-a-plan-intro-title {
   margin: 0 0 8px;
-  font-size: 1.15rem;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
   font-weight: 700;
   color: var(--plan-ink);
 }
@@ -118,7 +121,7 @@
   margin: 0 0 8px;
   font-size: 0.95rem;
   line-height: 1.5;
-  color: #64748b;
+  color: var(--ink-faint);
 }
 
 .create-a-plan-fields {
@@ -166,14 +169,14 @@
   cursor: pointer;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #fafafa;
+  border: 1px solid var(--rule);
+  background: var(--paper);
   transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 
 .create-a-plan-check-label:hover {
   border-color: var(--plan-purple-soft);
-  background: #fff;
+  background: var(--paper);
   box-shadow: 0 0 0 1px var(--plan-purple-soft);
 }
 
@@ -188,7 +191,7 @@
 .create-a-plan-validation {
   margin: 14px 0 0;
   font-size: 0.85rem;
-  color: #c2410c;
+  color: var(--bad);
   text-align: center;
 }
 
@@ -209,7 +212,7 @@
   padding: 12px 20px;
   font-size: 0.95rem;
   background: transparent;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--rule);
   border-radius: 10px;
   color: var(--plan-text);
   cursor: pointer;
@@ -225,12 +228,12 @@
   font-size: 1.05rem;
   font-weight: 600;
   background: var(--plan-purple);
-  color: #fff;
+  color: var(--action-ink);
   border: none;
   border-radius: 12px;
   cursor: pointer;
   min-width: 200px;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--action) 35%, transparent);
   transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
 }
 
@@ -242,7 +245,7 @@
 .create-a-plan-continue:hover:not(:disabled) {
   background: var(--plan-purple-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.4);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--action) 40%, transparent);
 }
 
 .create-a-plan-continue:disabled {
@@ -265,7 +268,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #e2e8f0;
+  background: var(--rule);
   transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 
@@ -275,8 +278,8 @@
 }
 
 .create-a-plan-page-dot--current {
-  background: #fff;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--plan-purple);
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--plan-purple);
   transform: scale(1.1);
 }
 
@@ -291,9 +294,11 @@
 
 .create-a-plan-input,
 .create-a-plan-textarea {
+  background: var(--paper);
+  color: var(--ink);
   font-size: 1rem;
   padding: 10px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--rule);
   border-radius: 10px;
   font-family: inherit;
   box-sizing: border-box;
@@ -330,7 +335,7 @@
 .create-a-plan-dl dt {
   margin: 0;
   font-weight: 600;
-  color: #64748b;
+  color: var(--ink-faint);
 }
 
 .create-a-plan-dl dd {
@@ -354,7 +359,8 @@
 
 .create-a-plan-section-title {
   margin: 0;
-  font-size: 1.1rem;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
   font-weight: 700;
   color: var(--plan-ink);
 }
@@ -362,7 +368,7 @@
 .create-a-plan-btn-secondary {
   padding: 8px 14px;
   font-size: 0.9rem;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--plan-purple);
   border-radius: 8px;
   color: var(--plan-purple);
@@ -388,8 +394,8 @@
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--paper);
+  border: 1px solid var(--rule);
   border-radius: 10px;
 }
 
@@ -397,7 +403,7 @@
   width: 24px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--ink-faint);
 }
 
 .create-a-plan-input--grow {
@@ -415,8 +421,8 @@
   font-size: 0.8rem;
   margin-left: auto;
   background: transparent;
-  border: 1px solid #dc2626;
-  color: #dc2626;
+  border: 1px solid var(--bad);
+  color: var(--bad);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -427,7 +433,7 @@
 }
 
 .create-a-plan-remove:not(:disabled):hover {
-  background: #fef2f2;
+  background: var(--bad-bg);
 }
 
 @media (max-width: 600px) {

@@ -61,7 +61,13 @@ function ListOfExercises() {
   const location = useLocation();
   const flowSource = flowSourceFromLocation(location);
 
-  const [selectedDay, setSelectedDay] = useState("Tuesday");
+  // The days ticked on the first step; when editing a saved plan, every day
+  const workoutDays = location.state?.workoutDays;
+  const dayOptions =
+    Array.isArray(workoutDays) && workoutDays.length ? DAYS.filter((d) => workoutDays.includes(d)) : DAYS;
+  const [selectedDay, setSelectedDay] = useState(() =>
+    dayOptions === DAYS ? DAYS[new Date().getDay()] : dayOptions[0]
+  );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
 
@@ -251,10 +257,11 @@ function ListOfExercises() {
         <h2>Choose your exercises for each day!</h2>
         <select
           className="list-exercises-day"
+          aria-label="Day to choose exercises for"
           value={selectedDay}
           onChange={(e) => setSelectedDay(e.target.value)}
         >
-          {DAYS.map((day) => (
+          {dayOptions.map((day) => (
             <option key={day}>{day}</option>
           ))}
         </select>
@@ -263,7 +270,7 @@ function ListOfExercises() {
           className="list-exercises-continue"
           onClick={() =>
             navigate("/doublecheck", {
-              state: { selectedByDay, source: flowSource, planMeta },
+              state: { selectedByDay, source: flowSource, planMeta, workoutDays },
             })
           }
         >
@@ -271,7 +278,7 @@ function ListOfExercises() {
         </button>
       </div>
 
-      <h1 style={{ textAlign: "center", margin: "0 0 10px" }}>List of Exercises</h1>
+      <h1 className="list-exercises-title">List of Exercises</h1>
       <div className="list-exercises-panel">
         <div className="list-exercises-head">
           <button
@@ -284,12 +291,15 @@ function ListOfExercises() {
           </button>
           <input
             className="list-exercises-search"
+            type="search"
+            aria-label="Search exercises"
             placeholder="Search for an exercise....."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <select
             className="list-exercises-filter"
+            aria-label="Filter by body part"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           >

@@ -37,7 +37,10 @@ const router = createBrowserRouter([
   { path: "/listOfExercises", element: signedIn(<ListOfExercises />) },
   { path: "/doublecheck", element: signedIn(<DoubleCheck />) },
   { path: "/doneCreating", element: signedIn(<DoneCreating />) },
-]);
+], {
+  // "/FITMM" when served from a GitHub Pages project site, "" at a domain root
+  basename: (process.env.PUBLIC_URL || "").replace(/\/$/, "") || "/",
+});
 
 function App() {
   return (

@@ -90,6 +90,7 @@ function CreateAPlan() {
       navigate("/listOfExercises", {
         state: {
           source: "new-plan",
+          workoutDays: selectedDayLabels,
           planMeta: {
             planName: planName.trim() || "My plan",
             focus: focus.trim(),
@@ -139,7 +140,7 @@ function CreateAPlan() {
                 <p className="create-a-plan-lede">
                   Our app&apos;s purpose is to help you keep track of your progress by
                   calculating your <em>volume</em> after each workout. You can check
-                  your volume by clicking <strong>PROGRESS</strong> on your main page.
+                  your volume on the <strong>Volume</strong> page.
                 </p>
                 <p className="create-a-plan-lede">
                   In order for your progress to be tracked more accurately, we recommend

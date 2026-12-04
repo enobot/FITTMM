@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   fetchPlan,
   fetchSessions,
@@ -7,18 +7,11 @@ import {
   latestPayloadForWeekday,
   postSession,
 } from "../api/workoutApi";
-import { getScopedItem, K, clearUserSession } from "../utils/fittmmStorage";
+import { getScopedItem, removeScopedItem, K, clearUserSession } from "../utils/fittmmStorage";
 import { localDateString } from "../api/accountApi";
 import { signOutEverywhere } from "../auth/authService";
 import { useExerciseCatalog, nameKey } from "../hooks/useExerciseCatalog";
 import "./RecordWorkout.css";
-
-const DEFAULT_EXERCISES = [
-  { id: "squats", name: "Squats", stars: 4, thumbLabel: "Squats" },
-  { id: "bulgarians", name: "Bulgarians", stars: 3, thumbLabel: "Bulgarians" },
-  { id: "hip-thrusts", name: "Hip Thrusts", stars: 4, thumbLabel: "Hip Thrusts" },
-  { id: "cry", name: "Cry", stars: 2, thumbLabel: "Deadlifts" },
-];
 
 function ExerciseCard({ exercise, value, onChange, photo }) {
   const sets = Array.isArray(value?.sets) ? value.sets : [];
@@ -261,14 +254,17 @@ function RecordWorkout() {
     });
   }, []);
 
-  const selectedDay = useMemo(() => {
-    const stored = getScopedItem(K.SELECTED_DAY);
-    return stored || new Date().toLocaleDateString("en-US", { weekday: "long" });
+  // A day picked on the homepage applies to this visit only; otherwise today
+  const [selectedDay] = useState(
+    () => getScopedItem(K.SELECTED_DAY) || new Date().toLocaleDateString("en-US", { weekday: "long" })
+  );
+  useEffect(() => {
+    removeScopedItem(K.SELECTED_DAY);
   }, []);
 
   const exercises = useMemo(() => {
     const names = Array.isArray(planSelections[selectedDay]) ? planSelections[selectedDay] : [];
-    if (names.length === 0) return DEFAULT_EXERCISES;
+    if (names.length === 0) return [];
     return names.map((name, i) => ({
       id: `${name}-${i}`,
       name,
@@ -379,28 +375,46 @@ function RecordWorkout() {
 
       <p className="record-workout-date-line">Exercises for {dateLabel}</p>
 
-      <div className="record-workout-container">
-        {exercises.map((ex) => (
-          <ExerciseCard
-            key={ex.id}
-            exercise={ex}
-            photo={byName.get(nameKey(ex.name))?.image || null}
-            value={exerciseEntries[ex.id]}
-            onChange={(next) => updateExerciseEntry(ex.id, next)}
-          />
-        ))}
-      </div>
+      {bootstrapDone && exercises.length === 0 ? (
+        <div className="record-workout-empty" role="status">
+          <p>Nothing is planned for {selectedDay}.</p>
+          <p className="record-workout-empty-actions">
+            <Link to="/listOfExercises" state={{ source: "weekly-edit" }} className="f-btn f-btn--primary">
+              Add exercises to your plan
+            </Link>
+            <Link to="/homepage" className="f-btn f-btn--quiet">
+              Back home
+            </Link>
+          </p>
+        </div>
+      ) : null}
 
-      <div className="record-workout-done-wrap">
-        <button
-          type="button"
-          className="record-workout-done"
-          onClick={saveWorkout}
-          disabled={saving || !bootstrapDone}
-        >
-          {saving ? "Saving…" : "Done!"}
-        </button>
-      </div>
+      {exercises.length > 0 ? (
+        <>
+          <div className="record-workout-container">
+            {exercises.map((ex) => (
+              <ExerciseCard
+                key={ex.id}
+                exercise={ex}
+                photo={byName.get(nameKey(ex.name))?.image || null}
+                value={exerciseEntries[ex.id]}
+                onChange={(next) => updateExerciseEntry(ex.id, next)}
+              />
+            ))}
+          </div>
+
+          <div className="record-workout-done-wrap">
+            <button
+              type="button"
+              className="record-workout-done"
+              onClick={saveWorkout}
+              disabled={saving || !bootstrapDone}
+            >
+              {saving ? "Saving…" : "Done!"}
+            </button>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

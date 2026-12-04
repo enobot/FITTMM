@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { API_BASE_URL } from "../apiConfig";
+import { backendFetch } from "../api/backendFetch";
 
 function BMICalculator() {
     const [weight, setWeight] = useState("");
@@ -7,7 +8,7 @@ function BMICalculator() {
     const [bmi, setBmi] = useState(null);
 
     const calculateBMI = async () => {
-        const response = await fetch(`${API_BASE_URL}/api/calculate-bmi`, {
+        const response = await backendFetch(`${API_BASE_URL}/api/calculate-bmi`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",

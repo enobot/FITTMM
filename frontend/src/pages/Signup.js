@@ -10,6 +10,7 @@ import {
 import { destinationAfterSignIn, savePendingProfile } from "../auth/afterSignIn";
 import { useRedirectSignIn } from "../auth/useRedirectSignIn";
 import { ageFrom } from "../utils/units";
+import { FEATURES } from "../config/mode";
 
 const GENDERS = [
   { value: "female", label: "Female" },
@@ -84,7 +85,8 @@ function Signup() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
       });
-      navigate("/verify-email", { replace: true });
+      // Server builds: the verify-email page. Standalone: the welcome step.
+      navigate(await destinationAfterSignIn(), { replace: true });
     } catch (err) {
       setError(authErrorMessage(err) || "");
       setBusy(false);
@@ -106,7 +108,9 @@ function Signup() {
   return (
     <AuthLayout wide>
       <h1>Create your account</h1>
-      <p className="auth-lede">Free, and your plan follows you to the Android app.</p>
+      <p className="auth-lede">
+        {FEATURES.androidSync ? "Free, and your plan follows you to the Android app." : "Free. Plan your week in a minute."}
+      </p>
 
       <SocialButtons onSelect={handleProvider} busy={busy} />
       <OrDivider />

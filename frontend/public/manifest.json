@@ -13,7 +13,7 @@
       "type": "image/x-icon"
     }
   ],
-  "start_url": "/homepage",
+  "start_url": "homepage",
   "display": "standalone",
   "theme_color": "#1f4fbf",
   "background_color": "#e8ebed"

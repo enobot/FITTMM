@@ -1,7 +1,7 @@
 .list-exercises {
   min-height: 100vh;
-  background: #f5f6f8;
-  color: #263645;
+  background: var(--concrete);
+  color: var(--ink);
   padding: 24px 32px 28px;
   box-sizing: border-box;
 }
@@ -16,9 +16,9 @@
 
 .list-exercises-back {
   align-self: flex-start;
-  background: #d7e2ec;
-  border: 1px solid #c3d2e0;
-  color: #2f3f4f;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  color: var(--ink);
   font-weight: 600;
   border-radius: 6px;
   padding: 10px 16px;
@@ -29,13 +29,13 @@
   min-width: 180px;
   padding: 8px 10px;
   border-radius: 6px;
-  border: 1px solid #b9c7d4;
-  background: #fff;
+  border: 1px solid var(--rule);
+  background: var(--paper);
 }
 
 .list-exercises-continue {
-  background: #5f5ce6;
-  color: #fff;
+  background: var(--action);
+  color: var(--action-ink);
   border: none;
   border-radius: 6px;
   padding: 10px 26px;
@@ -44,9 +44,9 @@
 }
 
 .list-exercises-panel {
-  border: 2px solid #c8d5e2;
+  border: 2px solid var(--rule);
   padding: 12px 18px 6px;
-  background: #f7f9fb;
+  background: var(--concrete);
 }
 
 .list-exercises-head {
@@ -57,7 +57,7 @@
 }
 
 .list-exercises-link {
-  color: #5f5ce6;
+  color: var(--action);
   font-size: 0.95rem;
 }
 
@@ -73,21 +73,37 @@
 }
 
 .list-exercises-link-btn:hover {
-  color: #4744c9;
+  color: var(--action-hover);
 }
 
 .list-exercises-search {
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid #bccad7;
+  border: 1px solid var(--rule);
   border-radius: 4px;
 }
 
 .list-exercises-filter {
   padding: 9px 12px;
-  border: 1px solid #bccad7;
+  border: 1px solid var(--rule);
   border-radius: 4px;
-  background: #eef3f7;
+  background: var(--paper);
+}
+
+.list-exercises-title {
+  margin: 0 0 10px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  line-height: 1.1;
+}
+
+.list-exercises-top h2 {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  line-height: 1.1;
+  margin: 0;
+  text-align: center;
 }
 
 .list-exercises-grid {
@@ -98,8 +114,8 @@
 }
 
 .list-exercises-card {
-  border: 2px solid #c8d5e2;
-  background: #fff;
+  border: 2px solid var(--rule);
+  background: var(--paper);
   min-height: 128px;
   padding: 10px 8px;
   display: flex;
@@ -111,15 +127,15 @@
 }
 
 .list-exercises-card--selected {
-  border-color: #4f94f0;
-  background: #e9f2ff;
+  border-color: var(--action);
+  background: color-mix(in srgb, var(--action) 14%, transparent);
 }
 
 .list-exercises-img {
   width: 82px;
   height: 68px;
   border-radius: 4px;
-  background: #e9eef4;
+  background: var(--concrete);
   display: grid;
   place-items: center;
   font-size: 1.6rem;
@@ -129,7 +145,7 @@
   width: 100%;
   height: 96px;
   overflow: hidden;
-  background: #fff;
+  background: var(--paper);
 }
 
 .list-exercises-img--photo img {
@@ -147,9 +163,9 @@
 .list-exercises-more-btn {
   min-height: 44px;
   padding: 0 20px;
-  border: 2px solid #c8d5e2;
+  border: 2px solid var(--rule);
   border-radius: 6px;
-  background: #fff;
+  background: var(--paper);
   font-weight: 600;
   cursor: pointer;
 }
@@ -170,12 +186,12 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid #b9c6d3;
-  background: #f5f6f8;
+  border: 2px solid var(--rule);
+  background: var(--concrete);
 }
 
 .list-exercises-dot--active {
-  border-color: #4f94f0;
+  border-color: var(--action);
 }
 
 .list-exercises-modal-overlay {
@@ -192,18 +208,18 @@
 .list-exercises-modal {
   width: 100%;
   max-width: 420px;
-  background: #fff;
+  background: var(--paper);
   border-radius: 12px;
   padding: 22px 24px;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
-  border: 1px solid #c8d5e2;
+  border: 1px solid var(--rule);
 }
 
 .list-exercises-modal-title {
   margin: 0 0 18px;
   font-size: 1.2rem;
   font-weight: 700;
-  color: #263645;
+  color: var(--ink);
 }
 
 .list-exercises-modal-label {
@@ -213,28 +229,28 @@
   margin-bottom: 14px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #3d5163;
+  color: var(--ink);
 }
 
 .list-exercises-modal-input,
 .list-exercises-modal-select {
   font: inherit;
   padding: 10px 12px;
-  border: 1px solid #bccad7;
+  border: 1px solid var(--rule);
   border-radius: 6px;
-  background: #fff;
+  background: var(--paper);
 }
 
 .list-exercises-modal-input:focus,
 .list-exercises-modal-select:focus {
-  outline: 2px solid #5f5ce6;
+  outline: 2px solid var(--action);
   outline-offset: 1px;
 }
 
 .list-exercises-modal-error {
   margin: 0 0 12px;
   font-size: 0.88rem;
-  color: #b91c1c;
+  color: var(--bad);
 }
 
 .list-exercises-modal-actions {
@@ -259,20 +275,54 @@
 }
 
 .list-exercises-modal-btn--muted {
-  background: #eef3f7;
-  border-color: #bccad7;
-  color: #374151;
+  background: var(--concrete);
+  border-color: var(--rule);
+  color: var(--ink);
 }
 
 .list-exercises-modal-btn--muted:hover:not(:disabled) {
-  background: #e3eaf1;
+  background: var(--concrete);
 }
 
 .list-exercises-modal-btn--primary {
-  background: #5f5ce6;
-  color: #fff;
+  background: var(--action);
+  color: var(--action-ink);
 }
 
 .list-exercises-modal-btn--primary:hover:not(:disabled) {
-  background: #4f4bd4;
+  background: var(--action-hover);
+}
+
+@media (max-width: 900px) {
+  .list-exercises {
+    padding: 16px;
+  }
+
+  .list-exercises-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 140px);
+  }
+
+  .list-exercises-head .list-exercises-link-btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .list-exercises-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .list-exercises-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list-exercises-panel {
+    padding: 10px;
+  }
+
+  .list-exercises-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }

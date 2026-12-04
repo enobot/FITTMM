@@ -92,6 +92,22 @@ body {
   line-height: 1.5;
 }
 
+/* Native pickers and scrollbars match the theme */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Form controls follow the theme unless a component styles them (zero specificity) */
+:where(input, select, textarea) {
+  color: var(--ink);
+  background-color: var(--paper);
+  font: inherit;
+}
+
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;

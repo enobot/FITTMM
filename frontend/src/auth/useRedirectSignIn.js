@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { authErrorMessage, completeRedirectSignIn } from "./authService";
 import { destinationAfterSignIn } from "./afterSignIn";
 import { isFirebaseConfigured } from "./firebase";
+import { FEATURES } from "../config/mode";
+
+const redirectsPossible = () => FEATURES.socialSignIn && isFirebaseConfigured();
 
 /**
  * Google/Apple sign-in falls back to a full-page redirect when pop-ups are
@@ -11,11 +14,11 @@ import { isFirebaseConfigured } from "./firebase";
  */
 export function useRedirectSignIn(from) {
   const navigate = useNavigate();
-  const [checking, setChecking] = useState(isFirebaseConfigured());
+  const [checking, setChecking] = useState(redirectsPossible());
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!isFirebaseConfigured()) return undefined;
+    if (!redirectsPossible()) return undefined;
     let cancelled = false;
     completeRedirectSignIn()
       .then(async (result) => {

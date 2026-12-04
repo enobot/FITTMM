@@ -96,7 +96,8 @@ export function formatPhone(e164) {
 }
 
 function continueUrl(path) {
-  return { url: `${window.location.origin}${path}` };
+  const base = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
+  return { url: `${window.location.origin}${base}${path}` };
 }
 
 async function setRemember(remember) {

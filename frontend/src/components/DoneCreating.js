@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import PlateStack from "./PlateStack";
 import "./DoneCreating.css";
 
 function DoneCreating() {
@@ -26,14 +27,8 @@ function DoneCreating() {
           >
             Let&apos;s go!
           </button>
-          <img
-            className="done-creating-spongebob"
-            src="/pictures/spongebob.jpeg"
-            alt="SpongeBob cheering"
-          />
-          <p className="done-creating-quote">
-            "If you believe in yourself, with a tiny pinch of magic, all your dreams can come true!" -Spongebob
-          </p>
+          <PlateStack decorative className="done-creating-plates" />
+          <p className="done-creating-quote">Plan saved. Time to load the bar.</p>
         </div>
       </div>
 

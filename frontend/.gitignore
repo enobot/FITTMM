@@ -11,6 +11,9 @@
 # production
 /build
 
+# generated from ../backend/data by scripts/copy-exercise-library.js
+/public/data/
+
 # misc
 .DS_Store
 .env.local
