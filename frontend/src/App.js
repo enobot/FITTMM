@@ -11,6 +11,7 @@ import Settings from "./pages/Settings";
 import ExerciseLibrary from "./pages/ExerciseLibrary";
 import ExerciseDetail from "./pages/ExerciseDetail";
 import Volume from "./pages/Volume";
+import NotFound from "./pages/NotFound";
 import CreateAPlan from "./components/CreateAPlan";
 import ListOfExercises from "./components/ListOfExercises";
 import DoubleCheck from "./components/DoubleCheck";
@@ -37,6 +38,8 @@ const router = createBrowserRouter([
   { path: "/listOfExercises", element: signedIn(<ListOfExercises />) },
   { path: "/doublecheck", element: signedIn(<DoubleCheck />) },
   { path: "/doneCreating", element: signedIn(<DoneCreating />) },
+  // Anything else gets my own "page not found" instead of the router's error screen
+  { path: "*", element: <NotFound /> },
 ], {
   // GitHub Pages serves my site from /FITMM/, so I tell the router to start there.
   // When I run it locally PUBLIC_URL is empty and this is just "/".

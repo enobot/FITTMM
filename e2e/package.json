@@ -1,0 +1,11 @@
+{
+  "name": "fittmm-e2e",
+  "private": true,
+  "description": "End-to-end tests for the FITTMM web app (React + FastAPI + MySQL + Firebase Auth emulator)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

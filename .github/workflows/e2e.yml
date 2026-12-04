@@ -1,0 +1,138 @@
+# Runs the whole web app the way it's deployed and clicks through it in a real
+# browser: MySQL 8, the API built from backend/Dockerfile, the Firebase Auth
+# emulator (standing in for Google and email sign-in), and the production React
+# build served from /FITMM/ like GitHub Pages.
+name: End-to-end
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: fitness_app
+          MYSQL_USER: fitness_user
+          MYSQL_PASSWORD: e2e-only-password
+          MYSQL_ROOT_PASSWORD: e2e-only-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pe2e-only-root-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Start the Firebase Auth emulator
+        run: |
+          npx -y firebase-tools@15.38.1 emulators:start --only auth --project demo-fittmm > emulator.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:9099/ > /dev/null && echo "Auth emulator is up" && exit 0
+            sleep 2
+          done
+          cat emulator.log
+          exit 1
+
+      - name: Build the API image
+        run: docker build -t fittmm-api backend
+
+      - name: Start the API against MySQL
+        run: |
+          docker run -d --name fittmm-api --network host \
+            -e DATABASE_URL="mysql+mysqlconnector://fitness_user:e2e-only-password@127.0.0.1:3306/fitness_app" \
+            -e SECRET_KEY="e2e-only-secret" \
+            -e FIREBASE_PROJECT_ID="demo-fittmm" \
+            -e FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099" \
+            -e CORS_ORIGINS="http://127.0.0.1:4173" \
+            -e ENABLE_LEGACY_PASSWORD_AUTH="false" \
+            -e SEED_DEMO_USER="false" \
+            -e PORT="8000" \
+            fittmm-api
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health && echo " API is up" && exit 0
+            sleep 2
+          done
+          docker logs fittmm-api
+          exit 1
+
+      - name: Build the website
+        working-directory: frontend
+        env:
+          PUBLIC_URL: /FITMM
+          REACT_APP_API_URL: http://127.0.0.1:8000
+          REACT_APP_FIREBASE_API_KEY: demo-api-key
+          REACT_APP_FIREBASE_AUTH_DOMAIN: demo-fittmm.firebaseapp.com
+          REACT_APP_FIREBASE_PROJECT_ID: demo-fittmm
+          REACT_APP_FIREBASE_APP_ID: demo-app
+          REACT_APP_FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build
+          cp build/index.html build/404.html
+
+      - name: Serve the website like GitHub Pages
+        working-directory: e2e
+        run: |
+          node serve-pages.js ../frontend/build 4173 > serve.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4173/FITMM/ > /dev/null && echo "Website is up" && exit 0
+            sleep 1
+          done
+          cat serve.log
+          exit 1
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run the end-to-end tests
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Check the data landed in MySQL
+        run: |
+          docker exec ${{ job.services.mysql.id }} mysql -ufitness_user -pe2e-only-password fitness_app -e "
+            SELECT COUNT(*) AS users FROM users;
+            SELECT COUNT(*) AS plans FROM workout_plans;
+            SELECT COUNT(*) AS workouts_logged FROM workout_sessions;
+            SELECT COUNT(*) AS weigh_ins FROM weight_entries;
+            SELECT COUNT(*) AS library_exercises FROM exercises WHERE slug IS NOT NULL;"
+          logged=$(docker exec ${{ job.services.mysql.id }} mysql -N -ufitness_user -pe2e-only-password fitness_app -e "SELECT COUNT(*) FROM workout_sessions")
+          users=$(docker exec ${{ job.services.mysql.id }} mysql -N -ufitness_user -pe2e-only-password fitness_app -e "SELECT COUNT(*) FROM users")
+          if [ "$logged" -lt 1 ] || [ "$users" -lt 2 ]; then
+            echo "::error::Expected at least 2 users and 1 logged workout in MySQL, found $users and $logged"
+            exit 1
+          fi
+
+      - name: API logs
+        if: always()
+        run: docker logs fittmm-api 2>&1 | tail -100
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore

@@ -137,20 +137,17 @@ function oauthProvider(fb, which) {
   return p;
 }
 
-/** "google" or "apple". Falls back to a full-page redirect if pop-ups are blocked. */
+/** "google" or "apple", in a popup window. */
 export async function signInWithProvider(which, remember = true) {
   const { auth, fb } = await setRemember(remember);
   const provider = oauthProvider(fb, which);
-  try {
-    const cred = await fb.signInWithPopup(auth, provider);
-    return { user: cred.user, isNewUser: Boolean(fb.getAdditionalUserInfo(cred)?.isNewUser) };
-  } catch (err) {
-    if (err.code === "auth/popup-blocked") {
-      await fb.signInWithRedirect(auth, provider);
-      return { user: null, isNewUser: false };
-    }
-    throw err;
-  }
+  // I used to fall back to a full-page redirect when the popup was blocked, but
+  // my site (enobot.github.io) and Firebase's sign-in page are different sites,
+  // and browsers now keep their storage apart, so the redirect came back empty
+  // and nothing happened. If the popup is blocked, the error now reaches the page,
+  // which tells the user to allow pop-ups.
+  const cred = await fb.signInWithPopup(auth, provider);
+  return { user: cred.user, isNewUser: Boolean(fb.getAdditionalUserInfo(cred)?.isNewUser) };
 }
 
 /** Finishes a Google/Apple sign-in that fell back to a full-page redirect. */

@@ -8,56 +8,17 @@
   box-sizing: border-box;
 }
 
-.record-workout-nav {
-  width: 100%;
-  max-width: 720px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  padding: 14px 20px 12px;
-  border-bottom: 1px solid var(--rule);
-  background: var(--paper);
-  box-sizing: border-box;
+/* The shared top bar stretches across the page like it does everywhere else */
+.record-workout > .topnav {
+  align-self: stretch;
 }
 
-.record-workout-nav-title {
-  margin: 0;
-  grid-column: 2;
-  justify-self: center;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--action);
+.record-workout-title {
+  margin: var(--space-5) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  line-height: 1.1;
   text-align: center;
-}
-
-.record-workout-nav-actions {
-  grid-column: 3;
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.record-workout-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--rule);
-  border: 1px solid var(--ink-faint);
-}
-
-.record-workout-nav-link {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 0.9rem;
-  color: var(--action);
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.record-workout-nav-link:hover {
-  color: var(--action);
 }
 
 .record-workout-date-line {
@@ -327,22 +288,6 @@
 
   .record-workout-card-left {
     width: auto;
-  }
-
-  .record-workout-nav {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .record-workout-nav-title {
-    grid-column: 1;
-    order: 1;
-  }
-
-  .record-workout-nav-actions {
-    grid-column: 1;
-    order: 2;
-    justify-self: center;
   }
 }
 

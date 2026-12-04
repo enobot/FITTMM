@@ -7,10 +7,10 @@ import {
   latestPayloadForWeekday,
   postSession,
 } from "../api/workoutApi";
-import { getScopedItem, removeScopedItem, K, clearUserSession } from "../utils/fittmmStorage";
+import { getScopedItem, removeScopedItem, K } from "../utils/fittmmStorage";
 import { localDateString } from "../api/accountApi";
-import { signOutEverywhere } from "../auth/authService";
 import { useExerciseCatalog, nameKey } from "../hooks/useExerciseCatalog";
+import TopNav from "./TopNav";
 import "./RecordWorkout.css";
 
 function ExerciseCard({ exercise, value, onChange, photo }) {
@@ -342,37 +342,10 @@ function RecordWorkout() {
 
   return (
     <div className="record-workout">
-      <nav className="record-workout-nav" aria-label="Workout page navigation">
-        <div aria-hidden="true" />
-        <h1 className="record-workout-nav-title">Record Today&apos;s Workout</h1>
-        <div className="record-workout-nav-actions">
-          <div className="record-workout-avatar" aria-hidden />
-          <button
-            type="button"
-            className="record-workout-nav-link"
-            onClick={() => navigate("/homepage")}
-          >
-            Home
-          </button>
-          <button type="button" className="record-workout-nav-link" onClick={() => navigate("/settings")}>
-            settings
-          </button>
-          <button
-            type="button"
-            className="record-workout-nav-link"
-            onClick={async () => {
-              try {
-                await signOutEverywhere();
-              } catch (_) {}
-              localStorage.removeItem("token");
-              clearUserSession();
-              navigate("/");
-            }}
-          >
-            logout
-          </button>
-        </div>
-      </nav>
+      {/* I use the same top bar as every other page, so people can get anywhere
+          from here instead of only Home, settings and logout */}
+      <TopNav />
+      <h1 className="record-workout-title">Record today&apos;s workout</h1>
 
       <p className="record-workout-date-line">Exercises for {dateLabel}</p>
 

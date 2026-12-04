@@ -1,0 +1,145 @@
+// End-to-end tests for the whole web app: the built React site, the FastAPI
+// API in its Docker image, MySQL, and the Firebase Auth emulator standing in
+// for Google and email sign-in. The GitHub Actions workflow starts all of them.
+const { test, expect } = require("@playwright/test");
+
+const emulatorUrl = process.env.AUTH_EMULATOR_URL || "http://127.0.0.1:9099";
+const apiUrl = process.env.API_URL || "http://127.0.0.1:8000";
+const projectId = "demo-fittmm";
+
+// I give every run its own email so a re-run never hits "email already in use"
+const runId = Date.now();
+const emailUser = {
+    firstName: "Ana",
+    lastName: "Lopez",
+    email: `ana.${runId}@example.com`,
+    password: "Squat2026x",
+};
+
+// The emulator keeps every email it would have sent. I find the verification
+// email for this address and open its link, which is what clicking it would do.
+async function verifyEmailThroughEmulator(request, email) {
+    const response = await request.get(`${emulatorUrl}/emulator/v1/projects/${projectId}/oobCodes`);
+    expect(response.ok()).toBeTruthy();
+    const { oobCodes } = await response.json();
+    const code = oobCodes.find((c) => c.email === email && c.requestType === "VERIFY_EMAIL");
+    expect(code, `no verification email for ${email}`).toBeTruthy();
+    const clicked = await request.get(code.oobLink);
+    expect(clicked.ok()).toBeTruthy();
+}
+
+// Each exercise on the record page is its own card, so I find the card by its name
+function exerciseCard(page, name) {
+    return page.locator("article", { has: page.getByRole("heading", { name, exact: true }) });
+}
+
+async function addSet(page, exerciseName, reps, weight) {
+    const card = exerciseCard(page, exerciseName);
+    await card.getByLabel("Reps").fill(String(reps));
+    await card.getByLabel("Weight in lbs").fill(String(weight));
+    await card.getByRole("button", { name: "Add set" }).click();
+    await expect(card.getByText(`${reps} @ ${weight} lbs`)).toBeVisible();
+}
+
+test("the API refuses requests without a sign-in token", async ({ request }) => {
+    const health = await request.get(`${apiUrl}/health`);
+    expect(health.ok()).toBeTruthy();
+    const profile = await request.get(`${apiUrl}/profile`);
+    expect([401, 403]).toContain(profile.status());
+});
+
+test("email sign-up, a weekly plan and a workout, saved through the API", async ({ page, request }) => {
+    // Sign up
+    await page.goto("signup");
+    await page.getByPlaceholder("First Name").fill(emailUser.firstName);
+    await page.getByPlaceholder("Last Name").fill(emailUser.lastName);
+    await page.getByPlaceholder("Birthday").fill("1999-04-12");
+    await page.getByPlaceholder("Email").fill(emailUser.email);
+    await page.getByPlaceholder("Password", { exact: true }).fill(emailUser.password);
+    await page.getByPlaceholder("Re-enter password").fill(emailUser.password);
+    await page.getByRole("button", { name: "Sign up" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/verify-email$/);
+
+    // The verify page checks every few seconds, so after the link is opened it moves on by itself
+    await verifyEmailThroughEmulator(request, emailUser.email);
+    await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
+
+    // Welcome step: height and weight
+    await page.getByLabel("Feet").fill("5");
+    await page.getByLabel("Inches").fill("10");
+    await page.getByLabel("Current weight (lb)").fill("180");
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page.getByRole("heading", { name: `Hi, ${emailUser.firstName}` })).toBeVisible();
+
+    // Build a plan for today, so the record page has exercises to log
+    const today = await page.evaluate(() => new Date().toLocaleDateString("en-US", { weekday: "long" }));
+    await page.getByRole("link", { name: "Build your plan" }).click();
+    await page.getByRole("checkbox", { name: today }).check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/listOfExercises$/);
+    await expect(page.getByLabel("Day to choose exercises for")).toHaveValue(today);
+    await page.getByRole("button", { name: "Squats", exact: true }).click();
+    await page.getByRole("button", { name: "Romanian Deadlift", exact: true }).click();
+    await page.getByRole("button", { name: "CONTINUE" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/doublecheck$/);
+    await page.getByRole("button", { name: "LOOKS GOOD!" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/doneCreating$/);
+    await page.getByRole("button", { name: "Let's go!" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+
+    // Record today's workout from the top bar
+    await page.getByRole("link", { name: "Record workout" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/recordWorkout$/);
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Record today's workout" })).toBeVisible();
+    await addSet(page, "Squats", 5, 135);
+    await addSet(page, "Squats", 5, 155);
+    await addSet(page, "Romanian Deadlift", 8, 95);
+    await page.getByRole("button", { name: "Done!" }).click();
+
+    // 5 x 135 + 5 x 155 + 8 x 95 = 2,210 lb
+    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page.getByText("2,210").first()).toBeVisible();
+    await page.goto("volume");
+    await expect(page.getByText("2,210").first()).toBeVisible();
+
+    // A reload keeps me signed in, and the data comes back from the database
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Volume" })).toBeVisible();
+    await expect(page.getByText("2,210").first()).toBeVisible();
+
+    // Log out, then log back in with the same email and password
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+    await page.getByPlaceholder("Email").fill(emailUser.email);
+    await page.getByPlaceholder("Password").fill(emailUser.password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page.getByText("2,210").first()).toBeVisible();
+});
+
+test("Google sign-in in a popup creates an account", async ({ page }) => {
+    await page.goto("");
+    const popupPromise = page.waitForEvent("popup");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    const popup = await popupPromise;
+
+    // The emulator shows a stand-in Google page where I make up an account
+    await popup.getByText("Add new account").click();
+    await popup.getByLabel("Email", { exact: true }).fill(`gwen.${runId}@example.com`);
+    await popup.getByLabel("Display name").fill("Gwen Tester");
+    await popup.getByRole("button", { name: /Sign in with Google\.com/ }).click();
+
+    // A brand-new account goes to the welcome step first
+    await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page.getByRole("heading", { name: "Hi, Gwen" })).toBeVisible();
+});
+
+test("an unknown address shows the page-not-found screen", async ({ page }) => {
+    await page.goto("this-page-does-not-exist");
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});
