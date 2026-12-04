@@ -4,7 +4,7 @@
 
 FITTMM is a fitness web app for planning a training week, recording what you actually lifted, and watching your training volume grow. It's a React app (JavaScript) that signs in with Firebase (Google or email) and saves everything through my FastAPI API into a MySQL database.
 
-It started as a three-person team project for a software engineering course. I came up with the idea, led the team and built the React frontend; my teammates built the first FastAPI backend and MySQL schema. Since then I rebuilt the accounts, added the exercise library, volume tracking and the settings page, and deployed it. The Android app lives in the original repository, [enobot/FITTMM](https://github.com/enobot/FITTMM), and uses the same API and accounts.
+FITTMM is my own project. I came up with the idea and the design, built the React app, rebuilt the accounts with Firebase, added the exercise library, volume tracking and the settings page, and set it up to deploy. The Android version lives in my other repository, [enobot/FITTMM](https://github.com/enobot/FITTMM), and uses the same API and accounts.
 
 ## Features
 
@@ -174,16 +174,18 @@ In Render, choose **New > Blueprint** and pick this repository. `render.yaml` bu
 
 | Suite | Command | What it covers |
 |---|---|---|
-| Frontend | `npm test -- --watchAll=false` (from `frontend/`) | Plate calculator, sign-up and log-in pages, password rules and strength, phone formatting, Firebase error messages, units and age, the reset page, and that Apple and reset-by-text stay hidden unless turned on |
+| Frontend | `npm test -- --watchAll=false` (from `frontend/`) | Plate calculator, sign-up and log-in pages, password rules and strength, phone formatting, Firebase error messages, units and age, the reset page, that Apple and reset-by-text stay hidden unless turned on, that a blocked Google popup shows a message, and the page-not-found route |
 | Backend | `python -m pytest tests/ -v` (from `backend/`, after installing `requirements.txt` and `requirements_test.txt`) | Firebase tokens (new user, unverified email refused, verified email links an old account, takeover blocked, bad token), profile age and BMI, birthday and unit checks, weight history, the exercise library and filters, per-user custom exercises, volume totals and time zones, video search, data wipe and account deletion, form pointers |
+| End to end | `.github/workflows/e2e.yml` (Playwright, in `e2e/`) | Runs the whole app the way it's deployed: MySQL 8.4, the API built from `backend/Dockerfile`, the Firebase Auth emulator, and the production build served from `/FITMM/`. A real browser signs up with email, verifies the address, fills in the welcome step, builds a plan, records a workout, checks the volume, reloads, logs out and back in, signs in with Google in a popup, and opens an unknown address. Then it checks the rows in MySQL |
 
-Results:
+Results from Dec 4, 2026:
 
-- **Frontend:** 19 of 19 passed on Dec 4, 2026 (Windows 11, Node 26.13.0), and the production build for `/FITMM/` compiled with no warnings.
-- **Backend and frontend on GitHub Actions** (Ubuntu, Python 3.12, Node 22): passed on Dec 3, 2026. The backend code hasn't changed since that run.
-- **In the browser:** the plan builder's day checkboxes all line up in one column (checked by measuring each checkbox's position), and so do the review page's checkboxes when a name wraps.
+- **Frontend:** 21 of 21 passed (Windows 11, Node 26.13.0).
+- **Backend, frontend and production build on GitHub Actions** (Ubuntu, Python 3.12, Node 22): passed.
+- **End to end on GitHub Actions:** 4 of 4 passed. MySQL then held 2 users (the email one and the Google one), 1 plan, 1 logged workout, 1 weigh-in and the 876 library exercises. The workout's volume showed as 2,210 lb on the homepage and the Volume page, which matches 5 × 135 + 5 × 155 + 8 × 95.
+- **Checkboxes:** the plan builder's day checkboxes all line up in one column (checked by measuring each checkbox's position), and so do the review page's checkboxes when a name wraps.
 
-**Not tested yet:** the whole app against the deployed Firebase project, Render API and MySQL database, because those accounts still need to be created (see Deploying). Google sign-in through Google's real popup is part of that.
+**Not tested yet:** the live site with the real Firebase project and the hosted API and database, and Google's real sign-in popup (the end-to-end test uses the Firebase emulator's stand-in Google page).
 
 ## Security and privacy
 
@@ -195,14 +197,6 @@ Results:
 - The YouTube key stays on the server, and searches are cached and capped per user.
 
 Known limits: the ID token is kept in `localStorage`, which a cross-site scripting bug could read, and the API has no rate limiting beyond what Firebase does for sign-in.
-
-## Team
-
-| Who | What |
-|---|---|
-| **Tracy Tran ([@enobot](https://github.com/enobot))** | Project idea, team lead and repository owner; React frontend; Android app; later the session, body-part and account-wipe endpoints |
-| **[@IsaacMorrell13](https://github.com/IsaacMorrell13)** | FastAPI backend and MySQL schema |
-| **[@g-mora5](https://github.com/g-mora5)** | FastAPI backend and MySQL schema |
 
 ## Author
 
