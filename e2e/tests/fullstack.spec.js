@@ -24,8 +24,11 @@ async function verifyEmailThroughEmulator(request, email) {
     const { oobCodes } = await response.json();
     const code = oobCodes.find((c) => c.email === email && c.requestType === "VERIFY_EMAIL");
     expect(code, `no verification email for ${email}`).toBeTruthy();
-    const clicked = await request.get(code.oobLink);
-    expect(clicked.ok()).toBeTruthy();
+    // The link verifies the email and then redirects back to my site. I stop at the
+    // emulator's answer, because my site answers deep links with a 404 status (the
+    // GitHub Pages trick) even though the page itself loads fine.
+    const clicked = await request.get(code.oobLink, { maxRedirects: 0 });
+    expect(clicked.status()).toBeLessThan(400);
 }
 
 // Each exercise on the record page is its own card, so I find the card by its name
