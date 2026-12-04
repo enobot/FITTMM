@@ -1,0 +1,278 @@
+.list-exercises {
+  min-height: 100vh;
+  background: #f5f6f8;
+  color: #263645;
+  padding: 24px 32px 28px;
+  box-sizing: border-box;
+}
+
+.list-exercises-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.list-exercises-back {
+  align-self: flex-start;
+  background: #d7e2ec;
+  border: 1px solid #c3d2e0;
+  color: #2f3f4f;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.list-exercises-day {
+  min-width: 180px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #b9c7d4;
+  background: #fff;
+}
+
+.list-exercises-continue {
+  background: #5f5ce6;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 26px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.list-exercises-panel {
+  border: 2px solid #c8d5e2;
+  padding: 12px 18px 6px;
+  background: #f7f9fb;
+}
+
+.list-exercises-head {
+  display: grid;
+  grid-template-columns: 1fr 360px 120px;
+  gap: 10px;
+  align-items: center;
+}
+
+.list-exercises-link {
+  color: #5f5ce6;
+  font-size: 0.95rem;
+}
+
+.list-exercises-link-btn {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.list-exercises-link-btn:hover {
+  color: #4744c9;
+}
+
+.list-exercises-search {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #bccad7;
+  border-radius: 4px;
+}
+
+.list-exercises-filter {
+  padding: 9px 12px;
+  border: 1px solid #bccad7;
+  border-radius: 4px;
+  background: #eef3f7;
+}
+
+.list-exercises-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.list-exercises-card {
+  border: 2px solid #c8d5e2;
+  background: #fff;
+  min-height: 128px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.list-exercises-card--selected {
+  border-color: #4f94f0;
+  background: #e9f2ff;
+}
+
+.list-exercises-img {
+  width: 82px;
+  height: 68px;
+  border-radius: 4px;
+  background: #e9eef4;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+}
+
+.list-exercises-img--photo {
+  width: 100%;
+  height: 96px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.list-exercises-img--photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.list-exercises-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.list-exercises-more-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 2px solid #c8d5e2;
+  border-radius: 6px;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.list-exercises-name {
+  font-weight: 700;
+  text-align: center;
+}
+
+.list-exercises-dots {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+}
+
+.list-exercises-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #b9c6d3;
+  background: #f5f6f8;
+}
+
+.list-exercises-dot--active {
+  border-color: #4f94f0;
+}
+
+.list-exercises-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(38, 54, 69, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+
+.list-exercises-modal {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 22px 24px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+  border: 1px solid #c8d5e2;
+}
+
+.list-exercises-modal-title {
+  margin: 0 0 18px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #263645;
+}
+
+.list-exercises-modal-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #3d5163;
+}
+
+.list-exercises-modal-input,
+.list-exercises-modal-select {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #bccad7;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.list-exercises-modal-input:focus,
+.list-exercises-modal-select:focus {
+  outline: 2px solid #5f5ce6;
+  outline-offset: 1px;
+}
+
+.list-exercises-modal-error {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  color: #b91c1c;
+}
+
+.list-exercises-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.list-exercises-modal-btn {
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.list-exercises-modal-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.list-exercises-modal-btn--muted {
+  background: #eef3f7;
+  border-color: #bccad7;
+  color: #374151;
+}
+
+.list-exercises-modal-btn--muted:hover:not(:disabled) {
+  background: #e3eaf1;
+}
+
+.list-exercises-modal-btn--primary {
+  background: #5f5ce6;
+  color: #fff;
+}
+
+.list-exercises-modal-btn--primary:hover:not(:disabled) {
+  background: #4f4bd4;
+}
