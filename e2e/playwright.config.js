@@ -10,7 +10,11 @@ module.exports = defineConfig({
     timeout: 120000,
     expect: { timeout: 20000 },
     retries: 0,
-    reporter: [["list"], ["html", { open: "never" }]],
+    // On GitHub I also want failures to show up as annotations on the run,
+    // so I can read the exact error without downloading the logs
+    reporter: process.env.CI
+        ? [["github"], ["list"], ["html", { open: "never" }]]
+        : [["list"], ["html", { open: "never" }]],
     use: {
         baseURL: process.env.SITE_URL || "http://127.0.0.1:4173/FITMM/",
         screenshot: "on",
