@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import PlateStack from "../components/PlateStack";
 import { passwordStrength } from "./authService";
-import { FEATURES, STANDALONE } from "../config/mode";
+import { FEATURES } from "../config/features";
 import "./Auth.css";
 
 export function AuthLayout({ children, wide = false }) {
@@ -16,15 +16,7 @@ export function AuthLayout({ children, wide = false }) {
         <PlateStack decorative className="auth-plates" />
       </aside>
       <main className="auth-main">
-        <div className={`auth-card ${wide ? "auth-card--wide" : ""}`}>
-          {children}
-          {STANDALONE ? (
-            <p className="auth-local-note">
-              Your account and workouts are saved in this browser on this device. Clearing your browser's site
-              data removes them.
-            </p>
-          ) : null}
-        </div>
+        <div className={`auth-card ${wide ? "auth-card--wide" : ""}`}>{children}</div>
       </main>
     </div>
   );
@@ -54,28 +46,29 @@ function AppleMark() {
 
 /** "Continue with Google / Apple". onSelect receives "google" or "apple". */
 export function SocialButtons({ onSelect, busy }) {
-  if (!FEATURES.socialSignIn) return null;
   return (
     <div className="auth-social">
       <button type="button" className="f-btn auth-social-btn" onClick={() => onSelect("google")} disabled={busy}>
         <GoogleMark />
         Continue with Google
       </button>
-      <button
-        type="button"
-        className="f-btn auth-social-btn auth-social-btn--apple"
-        onClick={() => onSelect("apple")}
-        disabled={busy}
-      >
-        <AppleMark />
-        Continue with Apple
-      </button>
+      {/* I only show Apple once it's set up in Firebase (see config/features.js) */}
+      {FEATURES.appleSignIn ? (
+        <button
+          type="button"
+          className="f-btn auth-social-btn auth-social-btn--apple"
+          onClick={() => onSelect("apple")}
+          disabled={busy}
+        >
+          <AppleMark />
+          Continue with Apple
+        </button>
+      ) : null}
     </div>
   );
 }
 
 export function OrDivider({ children = "or use email" }) {
-  if (!FEATURES.socialSignIn) return null;
   return (
     <div className="auth-or" role="separator">
       <span>{children}</span>

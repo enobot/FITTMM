@@ -79,14 +79,21 @@
   gap: 8px;
 }
 
+/* I line things up at the top so a long name that wraps ("Romanian Deadlift")
+   keeps its checkbox next to the first line instead of floating in the middle. */
 .doublecheck-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   font-weight: 600;
+  line-height: 1.3;
 }
 
 .doublecheck-item input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
   accent-color: var(--action);
 }
 

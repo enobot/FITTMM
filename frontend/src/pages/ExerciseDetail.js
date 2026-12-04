@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import TopNav from "../components/TopNav";
 import { getExercise, getExerciseVideos, searchVideos } from "../api/accountApi";
 import { bodyPartLabel } from "./ExerciseLibrary";
-import { STANDALONE } from "../config/mode";
 import "./ExerciseDetail.css";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
@@ -81,7 +80,7 @@ function VideoPanel({ exercise }) {
               <span role="status">Finding tutorial videos…</span>
             ) : result && !result.configured ? (
               <>
-                <span>{STANDALONE ? "Pick a tutorial on YouTube." : "Video picks aren't set up on this server yet."}</span>
+                <span>Video picks aren't set up on this server yet.</span>
                 <a className="f-btn f-btn--primary" href={youtubeLink} target="_blank" rel="noopener noreferrer">
                   Search YouTube for this exercise
                 </a>

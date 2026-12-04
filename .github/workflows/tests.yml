@@ -50,11 +50,7 @@ jobs:
       - name: Test
         run: npm test -- --watchAll=false
 
-      - name: Build (server mode)
-        run: npm run build
-
-      - name: Build (standalone mode)
+      - name: Production build
         run: npm run build
         env:
-          REACT_APP_STORAGE: standalone
           PUBLIC_URL: /${{ github.event.repository.name }}

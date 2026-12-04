@@ -38,7 +38,8 @@ const router = createBrowserRouter([
   { path: "/doublecheck", element: signedIn(<DoubleCheck />) },
   { path: "/doneCreating", element: signedIn(<DoneCreating />) },
 ], {
-  // "/FITMM" when served from a GitHub Pages project site, "" at a domain root
+  // GitHub Pages serves my site from /FITMM/, so I tell the router to start there.
+  // When I run it locally PUBLIC_URL is empty and this is just "/".
   basename: (process.env.PUBLIC_URL || "").replace(/\/$/, "") || "/",
 });
 

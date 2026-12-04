@@ -1,0 +1,32 @@
+# Render Blueprint for the FITTMM API (https://render.com/docs/blueprint-spec).
+# In Render: New > Blueprint > pick this repository. Render builds
+# backend/Dockerfile, runs the database migrations on start, and asks for the
+# values marked "sync: false".
+services:
+  - type: web
+    runtime: docker
+    name: fittmm-api
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      # MySQL 8 or MariaDB, e.g. mysql+mysqlconnector://user:password@host:port/defaultdb
+      - key: DATABASE_URL
+        sync: false
+      # The Firebase project the apps sign in with (Project settings > Project ID)
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      # The web app on GitHub Pages calls the API from this origin
+      - key: CORS_ORIGINS
+        value: https://enobot.github.io
+      # Optional: YouTube Data API v3 key for tutorial video picks
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENABLE_LEGACY_PASSWORD_AUTH
+        value: "false"
+      - key: SEED_DEMO_USER
+        value: "false"

@@ -6,8 +6,6 @@
  * Set REACT_APP_FIREBASE_AUTH_EMULATOR_HOST (e.g. 127.0.0.1:9099) to use the
  * local Auth emulator instead of a real project.
  */
-import { STANDALONE } from "../config/mode";
-
 const env = process.env;
 
 export const firebaseConfig = {
@@ -20,7 +18,7 @@ export const firebaseConfig = {
 export const emulatorHost = (env.REACT_APP_FIREBASE_AUTH_EMULATOR_HOST || "").trim();
 
 export function isFirebaseConfigured() {
-  return STANDALONE || Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+  return Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 }
 
 let firebasePromise = null;
@@ -29,11 +27,6 @@ let firebasePromise = null;
 export function getFirebase() {
   if (!firebasePromise) {
     firebasePromise = (async () => {
-      if (STANDALONE) {
-        // Accounts kept in this browser; same calls as Firebase Auth
-        const { getLocalAuth } = await import("../local/localAuth");
-        return getLocalAuth();
-      }
       if (!isFirebaseConfigured()) {
         throw new Error(
           "Sign-in isn't set up for this site yet. Add the Firebase settings to the frontend .env file."

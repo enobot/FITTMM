@@ -281,14 +281,6 @@
   font-weight: 600;
 }
 
-.auth-local-note {
-  margin: var(--space-5) 0 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule);
-  color: var(--ink-faint);
-  font-size: var(--step--1);
-}
-
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

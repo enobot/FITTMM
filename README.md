@@ -1,155 +1,106 @@
 # FITTMM
 
-**Live site: https://enobot.github.io/FITMM/**
+**Live site:** https://enobot.github.io/FITMM/
 
-A fitness web app for planning a training week, recording what you actually lifted, and watching your training volume grow. It started as a three-person team project for a software engineering course: a React and FastAPI web app backed by MySQL. I've since rebuilt the accounts, added an exercise library with photos and tutorial video search, volume tracking and a settings page, and made it deployable to GitHub Pages.
+FITTMM is a fitness web app for planning a training week, recording what you actually lifted, and watching your training volume grow. It's a React app (JavaScript) that signs in with Firebase (Google or email) and saves everything through my FastAPI API into a MySQL database.
 
-The Android app lives in the original repository, [enobot/FITTMM](https://github.com/enobot/FITTMM).
-
-## Overview
-
-I came up with the idea and led the team. I wanted something simpler than most workout apps: decide which exercises go on which days, follow that plan, log your sets, and see your progress, without wading through a giant exercise library first. It's meant for people who lift and want a light weekly structure. The library is there when you need it: if you don't know a lift, open it to see photos, steps, form pointers and a link to tutorial videos.
-
-## Two ways to run it
-
-The same React code runs in two modes, chosen at build time:
-
-| | **Standalone** (the live site) | **Full stack** |
-|---|---|---|
-| Accounts | Email and password, kept in the visitor's browser | Firebase Authentication: email, Google, Apple, phone recovery |
-| Data | `localStorage` in the visitor's browser | FastAPI + MySQL/MariaDB, shared with the Android app |
-| Hosting | GitHub Pages, deployed by GitHub Actions on every push to `main` | Firebase Hosting (web) and any Docker host (API) |
-| Build flag | `REACT_APP_STORAGE=standalone` | none |
-
-Standalone mode exists so the app can be used at a public URL with no server, database or paid accounts. It answers the same API routes as the FastAPI backend, with the same validation and response shapes, from browser storage, so every page works unchanged in both modes.
+It started as a three-person team project for a software engineering course. I came up with the idea, led the team and built the React frontend; my teammates built the first FastAPI backend and MySQL schema. Since then I rebuilt the accounts, added the exercise library, volume tracking and the settings page, and deployed it. The Android app lives in the original repository, [enobot/FITTMM](https://github.com/enobot/FITTMM), and uses the same API and accounts.
 
 ## Features
 
 **Accounts**
 
-- **Sign up and log in** with email and password. A password strength meter, a 13+ age check, and a welcome step for height, weight and units.
-- **Stay signed in.** "Keep me signed in on this device" keeps you logged in across visits; unticked, you're signed out when the browser closes.
-- **Full-stack mode adds** Google and Apple sign-in, email verification, and password reset by email link or by a code texted to a recovery phone.
+- Sign up and log in with Google, or with email and password. Email accounts confirm their address before they can use the app.
+- Forgot password sends a reset link by email.
+- "Keep me signed in on this device" keeps you logged in across visits; unticked, you're signed out when the browser closes.
+- A short welcome step asks for height, weight and units so BMI and weight trends work right away.
 
 **Training**
 
-- **Weekly plan builder.** Tick your training days, then choose exercises for each one from the photo library or your own exercises, review the week, and save.
-- **Recording workouts** set by set, in lb or kg, with a 1 to 5 rating per exercise. Days with nothing planned point you to the plan instead.
+- **Weekly plan builder.** Tick your training days, pick exercises for each day from the photo library or your own exercises, review the week, and save.
+- **Recording workouts** set by set, in lb or kg, with a 1 to 5 rating per exercise.
 - **Volume tracking.** Volume is reps × weight. The Volume page shows totals for 7 days to a year, week-over-week change, volume per week and per day, a body-part split, and each exercise's best set and estimated one-rep max (Epley).
-- **Homepage** led by this week's volume drawn as a loaded barbell (one plate per training day, thicker for more volume), the week's plan with logged days ticked, today's breakdown with photos, the progress chart, body stats and the plate calculator.
+- **Homepage** with this week's volume drawn as a loaded barbell, the week's plan with logged days ticked, today's session with photos, a progress chart, body stats and the plate calculator.
 
 **Exercise library**
 
-- **876 exercises with photos and step-by-step instructions**, filterable by body part, equipment and level, plus any custom exercises you add.
-- **Form pointers** written for each movement pattern, the muscles worked, and a YouTube search for "how to do … proper form". Full-stack mode with a YouTube API key also lets you pick and play a video on the page.
+- 876 exercises with photos and step-by-step instructions, filterable by body part, equipment and level, plus any custom exercises you add.
+- Each exercise page has form pointers, the muscles worked, and tutorial videos from YouTube.
 
 **Settings**
 
-- Profile: name, birthday (age is calculated), gender, height, current and goal weight, and imperial or metric units.
-- BMI with its category, and a weight history with a trend chart; logging a new weigh-in keeps the previous one.
-- Change your password, switch between light and dark themes, remove all training data, or delete the account.
+- Profile, BMI, weight history with a chart, change password, connect or disconnect Google, light and dark themes, remove all training data, or delete the account.
 
-**Tools:** the plate calculator (lb or kg, details in [docs/plate-calculator.md](docs/plate-calculator.md)) and BMI.
+**Tools:** the plate calculator (details in [docs/plate-calculator.md](docs/plate-calculator.md)) and BMI.
+
+Apple sign-in and resetting a password by text message are already in the code but turned off, because they need paid setup (an Apple Developer membership, and Firebase's pay-as-you-go plan). Building with `REACT_APP_ENABLE_APPLE=true` or `REACT_APP_ENABLE_PHONE=true` turns them on.
 
 ## Technologies
 
 | Part | Built with |
 |---|---|
-| Frontend | React 19 (Create React App), React Router 6, Recharts, self-hosted Big Shoulders Display and Barlow fonts |
-| Standalone storage | `localStorage`, Web Crypto (PBKDF2-SHA256 password hashing) |
-| Full-stack sign-in | Firebase Auth JS SDK (loaded only in full-stack builds) |
-| Backend | FastAPI, SQLAlchemy, Alembic, MySQL or MariaDB, firebase-admin (ID token verification), httpx (YouTube Data API) |
-| Exercise data | [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain), photos served from the jsDelivr CDN at a pinned commit |
-| Hosting and CI | GitHub Pages and GitHub Actions; Firebase Hosting and Docker for full stack |
-| Tests | Jest with React Testing Library, pytest with FastAPI's TestClient on SQLite |
+| Frontend | React 19 (Create React App), JavaScript, React Router 6, Recharts, Firebase Auth JS SDK |
+| Backend | FastAPI, SQLAlchemy, Alembic migrations, firebase-admin (checks sign-in tokens), httpx (YouTube Data API) |
+| Database | MySQL 8 or MariaDB |
+| Exercise data | [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain), photos from the jsDelivr CDN at a pinned commit |
+| Hosting | GitHub Pages for the React app, Render for the API (`render.yaml`), any MySQL host for the database |
+| Tests and CI | Jest with React Testing Library, pytest with FastAPI's TestClient on SQLite, GitHub Actions |
 
-## Architecture
+## How it works
 
 ```
-Standalone (GitHub Pages)
-
-  Browser (React)
-     │ pages call the same API functions in both modes
-     ▼
-  api/backendFetch.js ── standalone ──▶ local/localApi.js ──▶ localStorage
-     │                                   (same routes, validation and JSON as FastAPI)
-     │                  local/localAuth.js: accounts, PBKDF2 hashes, sign-in tokens
-     │
-     └── full stack ──▶ fetch + Bearer <Firebase ID token> ──▶ FastAPI ──▶ MySQL / MariaDB
-                        Firebase JS SDK ──▶ Firebase Auth          └──▶ YouTube Data API (cached)
+Browser (React on GitHub Pages)
+   │  "Continue with Google" or email ──▶ Firebase Authentication
+   │                                        │ gives the app an ID token
+   └── fetch + Authorization: Bearer <ID token> ──▶ FastAPI on Render ──▶ MySQL
+                                                       │
+                                                       └──▶ YouTube Data API (cached)
 ```
 
-- **One seam for data.** Every API call goes through `backendFetch`. In standalone builds it hands the request to `local/localApi.js`, which routes it like FastAPI does and returns a normal `Response`, so the pages don't know which backend they're using.
-- **One seam for sign-in.** `auth/firebase.js` returns either the Firebase SDK or `local/localAuth.js`, which offers the same calls the app makes on Firebase (`createUserWithEmailAndPassword`, `onIdTokenChanged`, `updatePassword`, and so on). Methods that need a server fail with Firebase's own "not allowed" error, and the pages hide those options.
-- **Same numbers in both modes.** `local/volume.js` is a line-for-line JavaScript copy of `backend/core/volume.py`, and its tests use the backend's test cases.
-- **Exercise library.** The API seeds `backend/data/exercise_library.json` into the `exercises` table. Standalone builds copy the same file into `public/data/` at build time (`scripts/copy-exercise-library.js`) and load it on first use.
-- **GitHub Pages routing.** The site is served from `/FITMM/`, so the build sets `PUBLIC_URL` and React Router's `basename`. GitHub Pages serves `404.html` (a copy of `index.html`) for unknown paths, so deep links like `/FITMM/volume` load the app.
-
-Database tables (full stack): `users`, `weight_entries`, `workout_plans`, `workouts`, `exercises`, `workout_exercises`, `workout_sessions`, `user_progress`, `video_cache`.
+- **Signing in.** Firebase handles the Google popup and the OAuth code exchange, then gives the app an ID token. The app sends that token with every API request, and the API checks it with firebase-admin. The first request from a new account creates its row in the `users` table.
+- **Data.** Every page calls the API through `src/api/workoutApi.js` and `src/api/accountApi.js`. The API validates the request with Pydantic and saves it with SQLAlchemy.
+- **Database tables:** `users`, `weight_entries`, `workout_plans`, `workouts`, `exercises`, `workout_exercises`, `workout_sessions`, `user_progress`, `video_cache`. Alembic migrations create them; the API seeds the exercise library on startup.
+- **GitHub Pages.** The site lives under `/FITMM/`, so the build sets `PUBLIC_URL` and React Router's `basename`. GitHub Pages shows `404.html` (a copy of the app) for unknown paths, so links like `/FITMM/volume` still open the app.
 
 ## Project structure
 
 ```
 frontend/src/
-  config/         mode.js: standalone or full stack, and which features each has
-  local/          standalone mode: localApi (routes), localAuth (accounts), localStore,
-                  volume, exerciseLibrary (+ tests)
-  auth/           Firebase setup, sign-in helpers, auth context and route guard, auth layout
-  pages/          Login, Signup, VerifyEmail, ForgotPassword, AuthAction (email links), Welcome,
-                  Homepage, ExerciseLibrary, ExerciseDetail, Volume, Settings (+ tests)
-  components/     TopNav, PlateStack, ProfileForm, plan flow, RecordWorkout, TodaysBreakdown,
-                  MyProgress, PlateCalculator (+ tests)
-  api/            backendFetch.js, workoutApi.js (plans, sessions), accountApi.js (profile, volume, videos)
-  hooks/          useWorkoutPlan, useExerciseCatalog
-  styles/         design tokens (colors, type scale, light and dark themes)
-frontend/scripts/ copy-exercise-library.js (runs before start and build)
+  auth/         Firebase setup, sign-in helpers, auth context and route guard, sign-in layout
+  pages/        Login, Signup, VerifyEmail, ForgotPassword, AuthAction (email links), Welcome,
+                Homepage, ExerciseLibrary, ExerciseDetail, Volume, Settings (+ tests)
+  components/   TopNav, PlateStack, ProfileForm, plan builder pages, RecordWorkout,
+                TodaysBreakdown, MyProgress, PlateCalculator (+ tests)
+  api/          workoutApi.js (plans, workouts), accountApi.js (profile, volume, videos)
+  config/       features.js (turns Apple and phone recovery on or off)
+  hooks/        useWorkoutPlan, useExerciseCatalog
+  styles/       design tokens (colors, type sizes, light and dark themes)
 backend/
-  main.py         app setup, CORS, gzip, startup seeding, /health
-  routers/        auth.py, profile.py, workout.py (plans, exercises, videos, sessions, volume), bmi.py
-  core/           database models, security (JWT + Firebase), firebase_auth, exercise_library,
-                  volume, youtube, crud, schemas
-  data/           exercise_library.json (876 exercises)
-  alembic/        migrations
-  tests/          pytest suites (SQLite)
+  main.py       app setup, CORS, startup seeding, /health
+  routers/      auth.py, profile.py, workout.py, bmi.py
+  core/         database models, token checks, exercise library, volume, YouTube, schemas
+  data/         exercise_library.json (876 exercises)
+  alembic/      migrations
+  tests/        pytest suites (SQLite)
 .github/workflows/
-  deploy-pages.yml  test, build in standalone mode and publish to GitHub Pages
-  tests.yml         backend and frontend tests and both builds on every push
-firebase.json       Firebase Hosting config and the local Auth emulator
-docker-compose.yml  self-hosted API + MariaDB
+  deploy-pages.yml   test, build and publish the React app to GitHub Pages
+  tests.yml          backend and frontend tests and a production build on every push
+render.yaml          deploys the API on Render
 ```
 
-## Running locally
+## Running it locally
 
-**Prerequisites:** Node.js 20 or newer. For full stack also Python 3.12, MySQL 8 or MariaDB, and the Firebase CLI (`npm install -g firebase-tools`).
+**You need:** Node.js 20 or newer, Python 3.12, MySQL 8 or MariaDB, and the Firebase CLI (`npm install -g firebase-tools`). Locally the app signs in against the Firebase Auth emulator, so you don't need a Firebase project.
 
-```bash
-git clone https://github.com/enobot/FITMM.git
-cd FITMM/frontend
-npm install --legacy-peer-deps
-```
+1. **Auth emulator.** From the repo root:
 
-`--legacy-peer-deps` is required: without it, npm tries to add peer packages that aren't in `package-lock.json` and the install fails.
+   ```bash
+   firebase emulators:start --only auth --project demo-fittmm
+   ```
 
-### Standalone (no server)
+   Verification emails and reset links aren't really sent; read them at `http://127.0.0.1:9099/emulator/v1/projects/demo-fittmm/oobCodes`.
 
-macOS or Linux:
-
-```bash
-REACT_APP_STORAGE=standalone npm start
-```
-
-Windows PowerShell:
-
-```powershell
-$env:REACT_APP_STORAGE="standalone"; npm start
-```
-
-The app runs at http://localhost:3000. Accounts and data stay in that browser.
-
-### Full stack
-
-1. **Auth emulator.** From the repo root: `firebase emulators:start --only auth --project demo-fittmm`. It runs on port 9099. Verification emails and texted codes aren't sent anywhere; read them at `http://127.0.0.1:9099/emulator/v1/projects/demo-fittmm/oobCodes` and `.../verificationCodes`.
-2. **Database.** Create a database and user in MySQL or MariaDB:
+2. **Database.** In MySQL or MariaDB:
 
    ```sql
    CREATE DATABASE fitness_app;
@@ -169,78 +120,81 @@ The app runs at http://localhost:3000. Accounts and data stay in that browser.
    uvicorn main:app --reload
    ```
 
-   Fill in `DATABASE_URL` and `SECRET_KEY` in `.env` (`.env.example` explains each setting) and keep `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` for local work. Never commit `.env`. The API runs at http://127.0.0.1:8000 with interactive docs at `/docs`.
-4. **Web app.** From `frontend/`: `npm start`. Through `.env.development` it signs in against the emulator, where "Continue with Google" and "Continue with Apple" open a stand-in sign-in page.
+   Fill in `DATABASE_URL` and `SECRET_KEY` in `.env` (`.env.example` explains each one) and keep `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`. Never commit `.env`. The API runs at http://127.0.0.1:8000 with docs at `/docs`.
+
+4. **React app.** From `frontend/`:
+
+   ```bash
+   npm install --legacy-peer-deps
+   npm start
+   ```
+
+   `--legacy-peer-deps` is needed or npm tries to add packages that aren't in `package-lock.json`. The app runs at http://localhost:3000. With the emulator, "Continue with Google" opens a stand-in sign-in page where you make up an account.
 
 ## Deploying
 
-### GitHub Pages (standalone)
+The order matters: Firebase first, then the database and API, then the website.
 
-`.github/workflows/deploy-pages.yml` runs on every push to `main`: it installs, runs the frontend tests, builds with `REACT_APP_STORAGE=standalone` and `PUBLIC_URL=/<repository>`, adds `404.html`, and publishes to GitHub Pages. The repository's **Settings > Pages > Source** must be set to **GitHub Actions**. The site appears at `https://<owner>.github.io/<repository>/`.
+### 1. Firebase (free Spark plan)
 
-### Full stack
+1. Create a project at https://console.firebase.google.com and add a **Web app**. Keep the config it shows (`apiKey`, `authDomain`, `projectId`, `appId`).
+2. **Authentication > Sign-in method:** turn on **Email/Password** and **Google**.
+3. **Authentication > Settings > Authorized domains:** add `enobot.github.io`.
+4. **Authentication > Templates:** for each email, choose *Customize action URL* and set `https://enobot.github.io/FITMM/auth/action`.
 
-1. **Firebase project.** Create a project at console.firebase.google.com and add a Web app. Under **Authentication > Sign-in method** enable Email/Password, Google, Apple and Phone (Apple needs an Apple Developer Program membership; phone codes need the pay-as-you-go Blaze plan). Add your site under **Authorized domains**, and under **Templates** set each email's action URL to `https://<your-site>/auth/action`.
-2. **API and database.** Deploy `backend/` with its `Dockerfile` (it runs `alembic upgrade head` on start and listens on `$PORT`) to any Docker host, with a MySQL 8 or MariaDB database. Set:
+### 2. MySQL database
 
-   | Variable | Value |
-   |---|---|
-   | `DATABASE_URL` | `mysql+mysqlconnector://user:password@host:3306/fitness_app` |
-   | `SECRET_KEY` | a long random string (`python -c "import secrets; print(secrets.token_hex(32))"`) |
-   | `FIREBASE_PROJECT_ID` | your Firebase project ID |
-   | `CORS_ORIGINS` | your site's origin(s), comma-separated |
-   | `ENABLE_LEGACY_PASSWORD_AUTH` | `false` |
-   | `SEED_DEMO_USER` | `false` |
-   | `YOUTUBE_API_KEY` | optional; a key restricted to YouTube Data API v3 |
+Any MySQL 8 or MariaDB host works. Aiven has a free MySQL plan: create the service and copy its host, port, user, password and database name. The API's `DATABASE_URL` is written as:
 
-   Don't set `FIREBASE_AUTH_EMULATOR_HOST` in production. The health check is `GET /health`. To self-host on one machine, copy `.env.compose.example` to `.env`, fill it in, and run `docker compose up -d --build`, with HTTPS in front (Caddy or nginx).
-3. **Web app.** In `frontend/`, copy `.env.example` to `.env.production.local`, fill in the Firebase web config and `REACT_APP_API_URL`, then from the repo root run `npm --prefix frontend run build`, `firebase use --add` and `firebase deploy --only hosting`.
+```
+mysql+mysqlconnector://USER:PASSWORD@HOST:PORT/DATABASE
+```
+
+Leave off any `?ssl-mode=...` part; the driver uses an encrypted connection on its own when the server offers one.
+
+### 3. API on Render
+
+In Render, choose **New > Blueprint** and pick this repository. `render.yaml` builds `backend/Dockerfile`, runs the migrations on start, sets the production settings, generates `SECRET_KEY`, and allows requests from `https://enobot.github.io`. Render asks for `DATABASE_URL`, `FIREBASE_PROJECT_ID` and the optional `YOUTUBE_API_KEY`. When it's live, `https://<service-name>.onrender.com/health` returns `{"status": "ok"}`. Free Render services sleep when nobody uses them, so the first request after a break can take up to a minute.
+
+### 4. React app on GitHub Pages
+
+1. **Settings > Pages > Source:** choose **GitHub Actions**.
+2. **Settings > Secrets and variables > Actions > Variables:** add `REACT_APP_API_URL` (the Render address) and `REACT_APP_FIREBASE_API_KEY`, `REACT_APP_FIREBASE_AUTH_DOMAIN`, `REACT_APP_FIREBASE_PROJECT_ID`, `REACT_APP_FIREBASE_APP_ID` from step 1. These are public identifiers, not secrets.
+3. Push to `main` (or run the workflow from the Actions tab). `deploy-pages.yml` runs the tests, builds the app for `/FITMM/`, and publishes it. It stops with a clear message if a variable is missing.
 
 ## How to use
 
-1. Create an account, then fill in a short profile (or skip it).
-2. Build your weekly plan: tick your training days, pick exercises for each, review, and save.
+1. Sign up with Google or email, then fill in a short profile (or skip it).
+2. Build your weekly plan: tick your training days, pick exercises for each one, review, and save.
 3. Each training day, record your sets. The homepage, Volume page and progress chart update from what you log.
-4. Don't know a lift? Open it in Exercises for photos, steps, form pointers and tutorial videos.
+4. Don't know a lift? Open it in Exercises for photos, steps, form pointers and videos.
 5. In Settings, log your weight, set a goal, and switch units or theme.
 
-## Testing and validation
+## Testing
 
-| Suite | Command | Covers |
+| Suite | Command | What it covers |
 |---|---|---|
-| Frontend | `npm test -- --watchAll=false` (from `frontend/`) | Plate calculator, sign-up and log-in pages, password rules, units and age; standalone mode: the local API's routes, validation and per-account isolation, local accounts (hashing, sign-in, sign-out revoking tokens, password change, deletion), volume against the backend's own test cases, and which features each build mode shows |
-| Backend | `python -m pytest tests/ -v` (from `backend/`, after installing `requirements.txt` and `requirements_test.txt`) | Firebase tokens (new user, unverified email refused, verified email links an old account, takeover blocked, bad token), profile age and BMI, birthday and unit validation, weight history, the seeded library and its filters, per-user custom exercise names, volume totals and timezone handling, video search with and without a key, legacy auth switch, data wipe and account deletion, form pointers |
-| CI | `.github/workflows/tests.yml` | Both suites, plus full-stack and standalone production builds, on every push |
+| Frontend | `npm test -- --watchAll=false` (from `frontend/`) | Plate calculator, sign-up and log-in pages, password rules and strength, phone formatting, Firebase error messages, units and age, the reset page, and that Apple and reset-by-text stay hidden unless turned on |
+| Backend | `python -m pytest tests/ -v` (from `backend/`, after installing `requirements.txt` and `requirements_test.txt`) | Firebase tokens (new user, unverified email refused, verified email links an old account, takeover blocked, bad token), profile age and BMI, birthday and unit checks, weight history, the exercise library and filters, per-user custom exercises, volume totals and time zones, video search, data wipe and account deletion, form pointers |
 
-Results from Dec 3, 2026:
+Results:
 
-- **Frontend:** 40 of 40 passed on Windows 11 with Node 26.13.0.
-- **Standalone end to end**, in a browser against the production build served from `/FITMM/` as GitHub Pages serves it: sign-up and the welcome step, building a plan for chosen days, reviewing and saving it, recording a workout (2,210 lb, checked by hand), the homepage and Volume page totals, the library and an exercise page, Settings, log-out, a wrong password refused, logging back in, staying signed in after a reload, deep links, phone-width layouts, and light and dark themes.
+- **Frontend:** 19 of 19 passed on Dec 4, 2026 (Windows 11, Node 26.13.0), and the production build for `/FITMM/` compiled with no warnings.
+- **Backend and frontend on GitHub Actions** (Ubuntu, Python 3.12, Node 22): passed on Dec 3, 2026. The backend code hasn't changed since that run.
+- **In the browser:** the plan builder's day checkboxes all line up in one column (checked by measuring each checkbox's position), and so do the review page's checkboxes when a name wraps.
+
+**Not tested yet:** the whole app against the deployed Firebase project, Render API and MySQL database, because those accounts still need to be created (see Deploying). Google sign-in through Google's real popup is part of that.
 
 ## Security and privacy
 
-**Standalone (the live site)**
+- Passwords are handled by Firebase; my database doesn't store them. Older accounts from the original project have Argon2 password hashes.
+- Every API request needs a Firebase ID token, which expires after an hour, and the API checks it each time. Email accounts must verify their address first, and the API refuses their tokens until they do.
+- Each user can only read and change their own plan, workouts and weigh-ins.
+- The API checks every request with Pydantic, and in production only accepts browser requests from `https://enobot.github.io`.
+- Deleting the account asks for your password (or Google) again first.
+- The YouTube key stays on the server, and searches are cached and capped per user.
 
-- Nothing is sent to a server: accounts, plans, workouts and weigh-ins stay in the visitor's browser `localStorage`. The site loads exercise photos from the jsDelivr CDN and has no analytics.
-- Passwords are stored only as salted PBKDF2-SHA256 hashes (600,000 iterations) made with the browser's Web Crypto API.
-- Each request needs the signed-in session's token, and each account can only read its own data. Signing in or out revokes the previous token.
-- Anyone using the same browser profile can read or clear its site data, so standalone accounts are as private as the browser itself. Data isn't synced between devices, and clearing site data deletes it. A forgotten password can't be reset; the account can be removed from the browser and created again.
-
-**Full stack**
-
-- Passwords are handled by Firebase Authentication; FITTMM's own database stores none for Firebase accounts. Legacy accounts' passwords are hashed with Argon2.
-- Firebase ID tokens expire after an hour and are verified on every API request; unverified email accounts are refused by both the app and the API.
-- Phone recovery never creates accounts, and deleting the account asks for your password (or Google or Apple) again first.
-- Requests are validated by Pydantic schemas; CORS is limited to the configured site in production. The YouTube key stays on the server, and searches are cached and capped per user.
-
-Limitations: the full-stack ID token is kept in `localStorage`, which a cross-site scripting bug could read, and the API has no rate limiting beyond what Firebase applies to sign-in.
-
-## Limitations and future work
-
-- Standalone accounts live in one browser: no sync, no email-based reset, and no backup or export yet.
-- GitHub Pages answers deep links with a 404 status before the app loads them; visitors don't see it, but link checkers do.
-- Full-stack items not yet covered by automated tests: Google and Apple through their real sign-in windows, real SMS and email delivery, a live YouTube API key, and the Docker image itself.
-- Tokens moved to httpOnly cookies, and API rate limiting.
+Known limits: the ID token is kept in `localStorage`, which a cross-site scripting bug could read, and the API has no rate limiting beyond what Firebase does for sign-in.
 
 ## Team
 

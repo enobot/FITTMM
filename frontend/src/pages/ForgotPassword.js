@@ -12,66 +12,7 @@ import {
   setNewPassword,
 } from "../auth/authService";
 import { destinationAfterSignIn } from "../auth/afterSignIn";
-import { STANDALONE } from "../config/mode";
-
-/** Standalone builds keep accounts in this browser, so there's nothing to send a reset to. */
-function LocalReset() {
-  const [email, setEmail] = useState("");
-  const [understood, setUnderstood] = useState(false);
-  const [result, setResult] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    const value = email.trim().toLowerCase();
-    if (!value) {
-      setResult({ text: "Enter the email you signed up with." });
-      return;
-    }
-    setBusy(true);
-    const { forgetAccount } = await import("../local/localAuth");
-    setResult(
-      forgetAccount(value)
-        ? { ok: true, text: `The account for ${value} was removed from this browser. You can sign up again.` }
-        : { text: `No account in this browser uses ${value}.` }
-    );
-    setBusy(false);
-  };
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <p>
-        Your account is saved only in this browser, so there's no email or text message to send a reset to. If you
-        can't remember your password, remove the account from this browser and sign up again.
-      </p>
-      {result ? (
-        <p className={`f-alert ${result.ok ? "f-alert--ok" : ""}`} role={result.ok ? "status" : "alert"}>
-          {result.text}
-        </p>
-      ) : null}
-      <div className="f-field">
-        <label className="f-label" htmlFor="fp-local-email">
-          Email
-        </label>
-        <input
-          id="fp-local-email"
-          className="f-input"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </div>
-      <label className="auth-check">
-        <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
-        I understand its plan, workouts and weigh-ins will be deleted
-      </label>
-      <button type="submit" className="f-btn f-btn--danger f-btn--block" disabled={busy || !understood}>
-        Remove account from this browser
-      </button>
-    </form>
-  );
-}
+import { FEATURES } from "../config/features";
 
 function EmailReset() {
   const [email, setEmail] = useState("");
@@ -339,11 +280,13 @@ function PhoneReset() {
 function ForgotPassword() {
   const [method, setMethod] = useState("email");
 
-  if (STANDALONE) {
+  // Texting a code needs the paid Firebase plan, so until that's on I only offer the email link
+  if (!FEATURES.phoneRecovery) {
     return (
       <AuthLayout>
-        <h1>Forgot your password?</h1>
-        <LocalReset />
+        <h1>Reset your password</h1>
+        <p className="auth-lede">We'll email you a link to choose a new password.</p>
+        <EmailReset />
         <p className="auth-foot">
           Remembered it? <Link to="/">Log in</Link>
         </p>

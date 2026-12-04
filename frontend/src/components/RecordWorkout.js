@@ -254,7 +254,8 @@ function RecordWorkout() {
     });
   }, []);
 
-  // A day picked on the homepage applies to this visit only; otherwise today
+  // If the user picked a day on the homepage I record that day, otherwise today.
+  // I clear it right after so it doesn't stick around for the next visit.
   const [selectedDay] = useState(
     () => getScopedItem(K.SELECTED_DAY) || new Date().toLocaleDateString("en-US", { weekday: "long" })
   );

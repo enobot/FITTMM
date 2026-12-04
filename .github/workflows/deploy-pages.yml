@@ -1,6 +1,14 @@
-# Builds the web app in standalone mode (accounts and data kept in the
-# visitor's browser) and publishes it to GitHub Pages at
+# Builds the React app and publishes it to GitHub Pages at
 # https://<owner>.github.io/<repository>/.
+#
+# The app signs in with Firebase and saves data through the FastAPI API, so the
+# build needs these repository variables (Settings > Secrets and variables >
+# Actions > Variables). They're public identifiers, not secrets:
+#   REACT_APP_API_URL                 the deployed API, e.g. https://fittmm-api.onrender.com
+#   REACT_APP_FIREBASE_API_KEY        from Firebase > Project settings > Your apps > Web app
+#   REACT_APP_FIREBASE_AUTH_DOMAIN
+#   REACT_APP_FIREBASE_PROJECT_ID
+#   REACT_APP_FIREBASE_APP_ID
 name: Deploy web app to GitHub Pages
 
 on:
@@ -39,11 +47,32 @@ jobs:
       - name: Test
         run: npm test -- --watchAll=false
 
+      - name: Check the deployment settings
+        env:
+          REACT_APP_API_URL: ${{ vars.REACT_APP_API_URL }}
+          REACT_APP_FIREBASE_API_KEY: ${{ vars.REACT_APP_FIREBASE_API_KEY }}
+          REACT_APP_FIREBASE_AUTH_DOMAIN: ${{ vars.REACT_APP_FIREBASE_AUTH_DOMAIN }}
+          REACT_APP_FIREBASE_PROJECT_ID: ${{ vars.REACT_APP_FIREBASE_PROJECT_ID }}
+          REACT_APP_FIREBASE_APP_ID: ${{ vars.REACT_APP_FIREBASE_APP_ID }}
+        run: |
+          missing=0
+          for name in REACT_APP_API_URL REACT_APP_FIREBASE_API_KEY REACT_APP_FIREBASE_AUTH_DOMAIN REACT_APP_FIREBASE_PROJECT_ID REACT_APP_FIREBASE_APP_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Set the repository variable $name (Settings > Secrets and variables > Actions > Variables)"
+              missing=1
+            fi
+          done
+          exit $missing
+
       - name: Build
         run: npm run build
         env:
-          REACT_APP_STORAGE: standalone
           PUBLIC_URL: /${{ github.event.repository.name }}
+          REACT_APP_API_URL: ${{ vars.REACT_APP_API_URL }}
+          REACT_APP_FIREBASE_API_KEY: ${{ vars.REACT_APP_FIREBASE_API_KEY }}
+          REACT_APP_FIREBASE_AUTH_DOMAIN: ${{ vars.REACT_APP_FIREBASE_AUTH_DOMAIN }}
+          REACT_APP_FIREBASE_PROJECT_ID: ${{ vars.REACT_APP_FIREBASE_PROJECT_ID }}
+          REACT_APP_FIREBASE_APP_ID: ${{ vars.REACT_APP_FIREBASE_APP_ID }}
 
       # GitHub Pages serves 404.html for unknown paths, so deep links like
       # /homepage load the app and React Router takes over

@@ -156,10 +156,13 @@
   gap: 12px;
 }
 
+/* I start the checkbox and day name at the same spot in every box. Before,
+   they were centered, so the checkbox moved depending on how long the day
+   name was and the column looked crooked. */
 .create-a-plan-check-label {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
   width: 100%;
   max-width: 320px;
@@ -167,7 +170,7 @@
   font-size: 1rem;
   color: var(--plan-ink);
   cursor: pointer;
-  padding: 10px 12px;
+  padding: 10px 12px 10px 28px;
   border-radius: 10px;
   border: 1px solid var(--rule);
   background: var(--paper);
@@ -183,6 +186,7 @@
 .create-a-plan-check {
   width: 20px;
   height: 20px;
+  margin: 0;
   accent-color: var(--plan-purple);
   cursor: pointer;
   flex-shrink: 0;

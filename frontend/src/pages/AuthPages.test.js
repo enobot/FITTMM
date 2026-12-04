@@ -18,6 +18,13 @@ jest.mock("react-router-dom", () => ({
   useNavigate: () => jest.fn(),
 }));
 
+// Apple sign-in and reset by text are hidden unless turned on at build time
+// (config/features.js). These tests check how those screens work, so I turn
+// both on here. HiddenSignInOptions.test.js checks that they're hidden by default.
+jest.mock("../config/features", () => ({
+  FEATURES: { appleSignIn: true, phoneRecovery: true },
+}));
+
 function fillSignup({ birthday = "2000-01-01", password = "password123" } = {}) {
   fireEvent.change(screen.getByPlaceholderText("First Name"), { target: { value: "Ana" } });
   fireEvent.change(screen.getByPlaceholderText("Last Name"), { target: { value: "Lopez" } });

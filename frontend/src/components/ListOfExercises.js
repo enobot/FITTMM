@@ -61,7 +61,8 @@ function ListOfExercises() {
   const location = useLocation();
   const flowSource = flowSourceFromLocation(location);
 
-  // The days ticked on the first step; when editing a saved plan, every day
+  // I only want to show the days the user ticked on the first step. When they
+  // come here to edit a saved plan there are no ticked days, so I show all seven.
   const workoutDays = location.state?.workoutDays;
   const dayOptions =
     Array.isArray(workoutDays) && workoutDays.length ? DAYS.filter((d) => workoutDays.includes(d)) : DAYS;

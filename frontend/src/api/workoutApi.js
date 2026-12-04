@@ -1,5 +1,4 @@
 import { API_BASE_URL } from "../apiConfig";
-import { backendFetch } from "./backendFetch";
 
 export const PLAN_DAY_ORDER = [
   "Sunday",
@@ -39,7 +38,7 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_FE
   });
   try {
     const res = await Promise.race([
-      backendFetch(url, { ...options, signal: ctrl.signal }),
+      fetch(url, { ...options, signal: ctrl.signal }),
       timedOut,
     ]);
     if (timer) clearTimeout(timer);
@@ -209,7 +208,7 @@ export async function buildPlanCreatePayload(selections, meta = {}) {
 export async function fetchPlan() {
   const token = localStorage.getItem("token");
   if (!token) return null;
-  const res = await backendFetch(`${API_BASE_URL}/workout/plan`, {
+  const res = await fetch(`${API_BASE_URL}/workout/plan`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (res.status === 404) return null;
@@ -249,7 +248,7 @@ export async function savePlan(planBody) {
 }
 
 export async function fetchSessions() {
-  const res = await backendFetch(`${API_BASE_URL}/workout/sessions`, {
+  const res = await fetch(`${API_BASE_URL}/workout/sessions`, {
     headers: authHeaders(),
   });
   if (!res.ok) throw new Error("Could not load workout history");
@@ -257,7 +256,7 @@ export async function fetchSessions() {
 }
 
 export async function postSession(payload) {
-  const res = await backendFetch(`${API_BASE_URL}/workout/sessions`, {
+  const res = await fetch(`${API_BASE_URL}/workout/sessions`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify({ payload }),

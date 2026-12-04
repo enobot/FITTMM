@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { Navigate, useLocation } from "react-router-dom";
 import { getFirebase } from "./firebase";
 import { API_BASE_URL } from "../apiConfig";
-import { backendFetch } from "../api/backendFetch";
 import { applyUserSession, clearUserSession } from "../utils/fittmmStorage";
 
 /**
@@ -39,7 +38,7 @@ export function needsEmailVerification(user) {
 
 async function loadMe(token) {
   try {
-    const res = await backendFetch(`${API_BASE_URL}/auth/me`, {
+    const res = await fetch(`${API_BASE_URL}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return null;

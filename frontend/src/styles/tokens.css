@@ -92,7 +92,7 @@ body {
   line-height: 1.5;
 }
 
-/* Native pickers and scrollbars match the theme */
+/* This makes the browser's own date pickers and scrollbars dark in dark mode too */
 :root {
   color-scheme: light;
 }
@@ -101,7 +101,9 @@ body {
   color-scheme: dark;
 }
 
-/* Form controls follow the theme unless a component styles them (zero specificity) */
+/* Some older pages never styled their inputs, so they stayed bright white in
+   dark mode. :where() keeps this rule weak, so any page that styles its own
+   inputs still wins. */
 :where(input, select, textarea) {
   color: var(--ink);
   background-color: var(--paper);
