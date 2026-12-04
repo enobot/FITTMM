@@ -109,7 +109,8 @@ test("email sign-up, a weekly plan and a workout, saved through the API", async 
 
     // A reload keeps me signed in, and the data comes back from the database
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Volume" })).toBeVisible();
+    // exact, because the chart titles ("Volume per week (lb)") are headings too
+    await expect(page.getByRole("heading", { name: "Volume", exact: true })).toBeVisible();
     await expect(page.getByText("2,210").first()).toBeVisible();
 
     // Log out, then log back in with the same email and password
