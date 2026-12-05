@@ -1,6 +1,14 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Optional, Any
+
+def check_weigh_in_date(v: Optional[date]) -> Optional[date]:
+    """The server runs on UTC, so a user east of UTC can already be on
+    tomorrow's date. I allow one day ahead and nothing further."""
+    if v is not None and v > date.today() + timedelta(days=1):
+        raise ValueError("Date can't be in the future")
+    return v
+
 
 # Properties to receive via API on user creation
 class UserCreate(BaseModel):
@@ -193,6 +201,14 @@ class ProfileUpdate(BaseModel):
     weight: Optional[float] = Field(None, ge=20, le=1000)
     goal_weight: Optional[float] = Field(None, ge=20, le=1000)
     unit_system: Optional[str] = Field(None, pattern="^(imperial|metric)$")
+    # The user's own date for a new weight. Without it the server's UTC date
+    # is used, which is already tomorrow on a California evening.
+    recorded_on: Optional[date] = None
+
+    @field_validator("recorded_on")
+    @classmethod
+    def weigh_in_not_in_future(cls, v):
+        return check_weigh_in_date(v)
 
     @field_validator("date_of_birth")
     @classmethod
@@ -222,9 +238,7 @@ class WeightEntryCreate(BaseModel):
     @field_validator("recorded_on")
     @classmethod
     def not_in_future(cls, v):
-        if v is not None and v > date.today():
-            raise ValueError("Date can't be in the future")
-        return v
+        return check_weigh_in_date(v)
 
 
 class WeightEntryOut(BaseModel):

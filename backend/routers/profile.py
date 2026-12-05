@@ -88,20 +88,21 @@ def update_profile(
 ):
     changes = data.model_dump(exclude_unset=True)
     new_weight = changes.pop("weight", None)
+    weigh_in_day = changes.pop("recorded_on", None) or date.today()
     for field, value in changes.items():
         setattr(current_user, field, value)
 
-    # A new weight from the profile form is today's weigh-in
+    # A new weight from the profile form is the weigh-in for the user's today
     if new_weight is not None and new_weight != current_user.weight:
         today_entry = (
             db.query(WeightEntry)
-            .filter(WeightEntry.userid == current_user.id, WeightEntry.recorded_on == date.today())
+            .filter(WeightEntry.userid == current_user.id, WeightEntry.recorded_on == weigh_in_day)
             .first()
         )
         if today_entry:
             today_entry.weight = new_weight
         else:
-            db.add(WeightEntry(userid=current_user.id, weight=new_weight, recorded_on=date.today()))
+            db.add(WeightEntry(userid=current_user.id, weight=new_weight, recorded_on=weigh_in_day))
         db.flush()
         _sync_current_weight(db, current_user)
 

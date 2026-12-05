@@ -20,6 +20,7 @@ TC-25  Remove all data clears weights; delete account removes the user
 TC-26  Form pointers match the movement, not substrings
 TC-27  An unreadable password hash is a failed login (401), not a crash
 TC-28  Everyday exercise names borrow the library's body part for volume
+TC-32  New weights are dated with the user's own day, not the server's UTC day
 
 Run from the backend/ directory:
     pytest tests/ -v
@@ -165,6 +166,29 @@ def test_TC16_weight_history(client):
                        json={"weight": 150, "recorded_on": (date.today() + timedelta(days=2)).isoformat()}
                        ).status_code == 422
 
+
+
+def test_TC32_weigh_ins_use_the_users_date(client):
+    headers = legacy_token(client)   # signing up logs 150 lb on the server's today
+    server_today = date.today()
+
+    # A California evening: the server (UTC) is already on the next day, so
+    # the app sends the user's own date and the weigh-in lands on that day
+    users_today = server_today - timedelta(days=1)
+    res = client.patch("/profile", headers=headers,
+                       json={"weight": 149, "recorded_on": users_today.isoformat()})
+    assert res.status_code == 200, res.text
+    dated = {e["recorded_on"]: e["weight"] for e in client.get("/profile/weights", headers=headers).json()}
+    assert dated[users_today.isoformat()] == 149
+    assert dated[server_today.isoformat()] == 150, "the server's day must be left alone"
+
+    # East of UTC the user can already be on tomorrow, which is allowed
+    tomorrow = (server_today + timedelta(days=1)).isoformat()
+    assert client.post("/profile/weights", headers=headers,
+                       json={"weight": 148, "recorded_on": tomorrow}).status_code == 200
+    two_days_out = (server_today + timedelta(days=2)).isoformat()
+    assert client.patch("/profile", headers=headers,
+                        json={"weight": 147, "recorded_on": two_days_out}).status_code == 422
 
 # ---------------------------------------------------------------------------
 # Exercise library

@@ -49,12 +49,18 @@ export async function apiRequest(path, { method = "GET", body, timeoutMs } = {})
 }
 
 export const getProfile = () => apiRequest("/profile");
-export const updateProfile = (changes) => apiRequest("/profile", { method: "PATCH", body: changes });
+// New weights carry the user's own date. The server's clock is UTC, which is
+// already tomorrow on a California evening.
+export const updateProfile = (changes) =>
+  apiRequest("/profile", {
+    method: "PATCH",
+    body: changes.weight != null ? { ...changes, recorded_on: localDateString() } : changes,
+  });
 export const listWeights = () => apiRequest("/profile/weights");
 export const addWeight = (weight, recordedOn) =>
   apiRequest("/profile/weights", {
     method: "POST",
-    body: recordedOn ? { weight, recorded_on: recordedOn } : { weight },
+    body: { weight, recorded_on: recordedOn || localDateString() },
   });
 export const deleteWeight = (id) => apiRequest(`/profile/weights/${id}`, { method: "DELETE" });
 
