@@ -130,9 +130,16 @@ test("Google sign-in in a popup creates an account", async ({ page }) => {
     await page.getByRole("button", { name: "Continue with Google" }).click();
     const popup = await popupPromise;
 
-    // The emulator shows a stand-in Google page where I make up an account
-    await popup.getByText("Add new account").click();
-    await popup.getByLabel("Email", { exact: true }).fill(`gwen.${runId}@example.com`);
+    // The emulator shows a stand-in Google page where I make up an account.
+    // Sometimes my click lands before that page's script is ready and nothing
+    // happens, so I wait for it to settle and click again if the form doesn't show.
+    await popup.waitForLoadState("networkidle");
+    const emailBox = popup.getByLabel("Email", { exact: true });
+    for (let attempt = 1; attempt <= 3 && !(await emailBox.isVisible()); attempt += 1) {
+        await popup.getByText("Add new account").click();
+        await emailBox.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+    }
+    await emailBox.fill(`gwen.${runId}@example.com`);
     await popup.getByLabel("Display name").fill("Gwen Tester");
     await popup.getByRole("button", { name: /Sign in with Google\.com/ }).click();
 
