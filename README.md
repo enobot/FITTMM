@@ -2,6 +2,8 @@
 
 **Live site:** https://enobot.github.io/FITMM/
 
+**Demo video:** https://youtu.be/qnr3QiOUB7o
+
 FITTMM is a fitness web app I made for planning a training week, logging workouts, and tracking training volume (reps × weight). I wanted something simpler than most workout apps, where the plan comes first and the exercise library is there when you need it.
 
 ## Features
