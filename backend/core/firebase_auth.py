@@ -9,6 +9,7 @@ import threading
 
 import firebase_admin
 from firebase_admin import auth as firebase_auth
+from google.auth.credentials import AnonymousCredentials
 
 from config import settings
 
@@ -27,9 +28,14 @@ def _get_app():
     if _app is None:
         with _lock:
             if _app is None:
-                # Verifying ID tokens only needs the project ID; Google's public
-                # signing keys are fetched and cached by firebase-admin.
+                # Checking a sign-in token only needs the project ID and Google's
+                # public signing keys, which firebase-admin fetches and caches.
+                # If I don't pass a credential, firebase-admin goes looking for
+                # Google Cloud credentials. My server on Render doesn't have any,
+                # so every signed-in request crashed. AnonymousCredentials tells
+                # it not to look, since I never call Firebase's admin APIs.
                 _app = firebase_admin.initialize_app(
+                    AnonymousCredentials(),
                     options={"projectId": settings.FIREBASE_PROJECT_ID},
                     name="fittmm",
                 )
