@@ -7,7 +7,8 @@ import { applyUserSession, clearUserSession } from "../utils/fittmmStorage";
 /**
  * Firebase keeps the user signed in (local or session persistence, chosen at
  * sign-in). Every time Firebase issues or refreshes the ID token, it's stored
- * as localStorage "token", which all API calls already send as Bearer.
+ * as localStorage "token". API calls get theirs from auth/token.js, which
+ * refreshes it when it's about to expire.
  */
 const AuthContext = createContext({
   ready: true,

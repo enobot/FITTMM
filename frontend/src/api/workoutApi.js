@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../apiConfig";
+import { currentToken } from "../auth/token";
 
 export const PLAN_DAY_ORDER = [
   "Sunday",
@@ -10,8 +11,8 @@ export const PLAN_DAY_ORDER = [
   "Saturday",
 ];
 
-function authHeaders() {
-  const token = localStorage.getItem("token");
+async function authHeaders() {
+  const token = await currentToken();
   const h = { "Content-Type": "application/json" };
   if (token) {
     h.Authorization = `Bearer ${token}`;
@@ -72,7 +73,7 @@ export function selectionsFromApiPlan(plan) {
 
 async function fetchExerciseList() {
   const res = await fetchWithTimeout(`${API_BASE_URL}/workout/exercises`, {
-    headers: authHeaders(),
+    headers: await authHeaders(),
   });
   if (!res.ok) throw new Error("Could not load exercises");
   return res.json();
@@ -91,7 +92,7 @@ export async function createCustomExercise({ name, body_part }) {
     `${API_BASE_URL}/workout/exercises`,
     {
       method: "POST",
-      headers: authHeaders(),
+      headers: await authHeaders(),
       body: JSON.stringify({
         name: name.trim(),
         description: "",
@@ -140,7 +141,7 @@ export async function ensureExerciseIds(displayNames) {
         `${API_BASE_URL}/workout/exercises`,
         {
           method: "POST",
-          headers: authHeaders(),
+          headers: await authHeaders(),
           body: JSON.stringify({
             name: String(name).trim(),
             description: "",
@@ -206,7 +207,7 @@ export async function buildPlanCreatePayload(selections, meta = {}) {
 }
 
 export async function fetchPlan() {
-  const token = localStorage.getItem("token");
+  const token = await currentToken();
   if (!token) return null;
   const res = await fetch(`${API_BASE_URL}/workout/plan`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -221,7 +222,7 @@ export async function savePlan(planBody) {
     `${API_BASE_URL}/workout/plan`,
     {
       method: "PUT",
-      headers: authHeaders(),
+      headers: await authHeaders(),
       body: JSON.stringify(planBody),
     },
     PLAN_SAVE_FETCH_MS
@@ -249,7 +250,7 @@ export async function savePlan(planBody) {
 
 export async function fetchSessions() {
   const res = await fetch(`${API_BASE_URL}/workout/sessions`, {
-    headers: authHeaders(),
+    headers: await authHeaders(),
   });
   if (!res.ok) throw new Error("Could not load workout history");
   return res.json();
@@ -258,7 +259,7 @@ export async function fetchSessions() {
 export async function postSession(payload) {
   const res = await fetch(`${API_BASE_URL}/workout/sessions`, {
     method: "POST",
-    headers: authHeaders(),
+    headers: await authHeaders(),
     body: JSON.stringify({ payload }),
   });
   if (!res.ok) {

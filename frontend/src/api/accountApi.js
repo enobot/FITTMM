@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "../apiConfig";
 import { fetchWithTimeout } from "./workoutApi";
+import { currentToken } from "../auth/token";
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -22,7 +23,7 @@ function detailMessage(data, fallback) {
 
 /** JSON request with the signed-in user's token. */
 export async function apiRequest(path, { method = "GET", body, timeoutMs } = {}) {
-  const token = localStorage.getItem("token");
+  const token = await currentToken();
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
