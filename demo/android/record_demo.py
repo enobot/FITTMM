@@ -210,9 +210,20 @@ def hide_keyboard():
 
 
 def back(wait=1.5):
-    hide_keyboard()
+    # Every place that types hides the keyboard right after, so one Back press
+    # here is one screen. Checking for the keyboard here sometimes saw an old
+    # keyboard state and pressed Back twice, which closed the app.
     shell("input", "keyevent", "KEYCODE_BACK")
     pause(wait)
+
+
+def back_home():
+    """Back to the home screen. If the app closed instead, I open it again so
+    the next part still starts from home."""
+    back()
+    if find(id="greetingText") is None:
+        print("  not back on the home screen, so I'm opening the app again", flush=True)
+        open_home()
 
 
 def fill(field, value):
@@ -451,7 +462,7 @@ def demo_volume():
     shot(clip, "By body part")
     scroll_up(0.4)
     shot(clip, "By exercise: best set and estimated one-rep max")
-    back()
+    back_home()
 
 
 def plus(label, times=1):
@@ -481,7 +492,7 @@ def demo_plates():
     plus("10 kg")
     to_top()
     shot(clip, "Two 20s and a 10 in kg")
-    back()
+    back_home()
 
 
 def demo_library():
@@ -513,7 +524,7 @@ def demo_library():
     scroll_up(0.45)
     shot(clip, "Exercise page: form pointers and muscles")
     back()
-    back()
+    back_home()
 
 
 def demo_theme():
