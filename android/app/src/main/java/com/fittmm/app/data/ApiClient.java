@@ -74,14 +74,32 @@ public final class ApiClient {
                 .addOnFailureListener(error -> callback.onError(FirebaseAccess.message(error), 401));
     }
 
-    private void run(String method, String path, @Nullable JSONObject body, String token, Callback callback) {
+    /** For calls that also work signed out (visit counts): the token goes along only when someone is signed in. */
+    public void sendSignedInIfPossible(String method, String path, @Nullable JSONObject body, Callback callback) {
+        FirebaseUser user = isSignedIn() ? access.auth.getCurrentUser() : null;
+        if (user == null) {
+            IO.execute(() -> run(method, path, body, null, callback));
+            return;
+        }
+        user.getIdToken(false)
+                .addOnSuccessListener(result -> IO.execute(() -> run(method, path, body, result.getToken(), callback)))
+                .addOnFailureListener(error -> IO.execute(() -> run(method, path, body, null, callback)));
+    }
+
+    public boolean isSignedIn() {
+        return access.isConfigured() && access.auth.getCurrentUser() != null;
+    }
+
+    private void run(String method, String path, @Nullable JSONObject body, @Nullable String token, Callback callback) {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(BuildConfig.API_BASE_URL + path).openConnection();
             connection.setRequestMethod(method);
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
-            connection.setRequestProperty("Authorization", "Bearer " + token);
+            if (token != null) {
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+            }
             connection.setRequestProperty("Accept", "application/json");
             if (body != null) {
                 byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);

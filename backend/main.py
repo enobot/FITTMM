@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
-from routers import bmi, auth, workout, profile
+from routers import bmi, auth, workout, profile, stats
 from config import settings
 from core.defaultentries import register_default_user
 from core.database import engine, SessionLocal, ensure_exercises_schema, ensure_missing_tables
@@ -46,6 +46,11 @@ async def lifespan(app: FastAPI):
                 seed_exercise_library(session)
         except Exception as exc:  # the API still works without the library
             logger.warning("Exercise library seeding failed: %s", exc)
+    try:
+        with SessionLocal() as session:
+            stats.prune_old_visits(session)
+    except Exception as exc:  # old visits can wait for the next start
+        logger.warning("Pruning old visits failed: %s", exc)
 
     yield
 
@@ -67,6 +72,7 @@ app.include_router(bmi.router, prefix="/api")
 app.include_router(auth.router, prefix="/auth")
 app.include_router(workout.router, prefix="/workout")
 app.include_router(profile.router, prefix="/profile")
+app.include_router(stats.router, prefix="/stats")
 
 @app.get("/")
 def root():

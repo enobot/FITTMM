@@ -63,7 +63,7 @@ jobs:
             -e FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099" \
             -e CORS_ORIGINS="http://127.0.0.1:4173" \
             -e ENABLE_LEGACY_PASSWORD_AUTH="false" \
-            -e SEED_DEMO_USER="false" \
+            -e SEED_DEMO_USER="false"             -e STATS_ADMIN_EMAILS="site.owner@example.com" \
             -e PORT="8000" \
             fittmm-api
           for i in $(seq 1 60); do
@@ -116,11 +116,20 @@ jobs:
             SELECT COUNT(*) AS plans FROM workout_plans;
             SELECT COUNT(*) AS workouts_logged FROM workout_sessions;
             SELECT COUNT(*) AS weigh_ins FROM weight_entries;
-            SELECT COUNT(*) AS library_exercises FROM exercises WHERE slug IS NOT NULL;"
+            SELECT COUNT(*) AS library_exercises FROM exercises WHERE slug IS NOT NULL;
+            SELECT platform, COUNT(*) AS visitors, COUNT(userid) AS signed_in FROM visits GROUP BY platform;"
           logged=$(docker exec ${{ job.services.mysql.id }} mysql -N -ufitness_user -pe2e-only-password fitness_app -e "SELECT COUNT(*) FROM workout_sessions")
           users=$(docker exec ${{ job.services.mysql.id }} mysql -N -ufitness_user -pe2e-only-password fitness_app -e "SELECT COUNT(*) FROM users")
           if [ "$logged" -lt 1 ] || [ "$users" -lt 2 ]; then
             echo "::error::Expected at least 2 users and 1 logged workout in MySQL, found $users and $logged"
+            exit 1
+          fi
+          # Each Playwright test opens the site in a fresh browser, so I expect a few
+          # website visitors, and the signed-in ones tied to their accounts
+          web=$(docker exec ${{ job.services.mysql.id }} mysql -N -ufitness_user -pe2e-only-password fitness_app -e "SELECT COUNT(*) FROM visits WHERE platform = 'web'")
+          linked=$(docker exec ${{ job.services.mysql.id }} mysql -N -ufitness_user -pe2e-only-password fitness_app -e "SELECT COUNT(*) FROM visits WHERE platform = 'web' AND userid IS NOT NULL")
+          if [ "$web" -lt 2 ] || [ "$linked" -lt 1 ]; then
+            echo "::error::Expected at least 2 website visitors and 1 tied to an account, found $web and $linked"
             exit 1
           fi
 

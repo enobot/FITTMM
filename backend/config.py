@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     # Comma-separated list of allowed browser origins
     CORS_ORIGINS: str = ""
 
+    # Visitor counts: who may see them (comma-separated Firebase account
+    # emails; empty means nobody), and how many days of visits to keep
+    STATS_ADMIN_EMAILS: str = ""
+    VISIT_RETENTION_DAYS: int = 400
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

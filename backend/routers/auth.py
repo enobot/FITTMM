@@ -11,6 +11,7 @@ from core.database import (
     UserProgress,
     Exercise,
     WeightEntry,
+    Visit,
 )
 from core.security import create_access_token, get_current_user
 
@@ -104,6 +105,10 @@ def delete_account(
     """Deletes the user and all their data. The app deletes the Firebase
     account itself right after this succeeds."""
     _delete_training_data(db, current_user.id)
+    # Visit counts stay, but no longer point at the deleted account
+    db.query(Visit).filter(Visit.userid == current_user.id).update(
+        {Visit.userid: None}, synchronize_session=False
+    )
     db.delete(current_user)
     db.commit()
     return {"ok": True}

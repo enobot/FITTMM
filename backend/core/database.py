@@ -12,6 +12,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     JSON,
+    UniqueConstraint,
     inspect,
     text,
 )
@@ -176,6 +177,19 @@ class VideoCache(Base):
     query = Column(String(200), unique=True, index=True, nullable=False)
     fetched_at = Column(DateTime, nullable=False)
     results = Column(JSON, nullable=False)
+
+
+# Visitor counts for the website and the Android app. One row per visitor, per
+# app, per day is enough to count daily and monthly visitors. The visitor is a
+# hash of a random ID the app makes for itself, so it isn't a name, email or IP.
+class Visit(Base):
+    __tablename__ = "visits"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    platform = Column(String(10), nullable=False)      # "web" | "android"
+    visitor = Column(String(64), nullable=False)       # SHA-256 of the app's random ID
+    day = Column(Date, nullable=False, index=True)     # UTC day
+    userid = Column(ForeignKey("users.id"), index=True, nullable=True)   # set when signed in
+    __table_args__ = (UniqueConstraint("platform", "visitor", "day", name="uq_visits_platform_visitor_day"),)
 
 
 class UserProgress(Base):

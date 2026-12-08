@@ -22,6 +22,9 @@ services:
       # The web app on GitHub Pages calls the API from this origin
       - key: CORS_ORIGINS
         value: https://enobot.github.io
+      # Who can see visitor counts: your own sign-in email (comma-separated for more than one)
+      - key: STATS_ADMIN_EMAILS
+        sync: false
       # Optional: YouTube Data API v3 key for tutorial video picks
       - key: YOUTUBE_API_KEY
         sync: false

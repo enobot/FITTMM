@@ -16,6 +16,10 @@ const emailUser = {
     password: "Squat2026x",
 };
 
+// The workflow gives the API this address in STATS_ADMIN_EMAILS, so only this
+// account may see the visitor counts
+const siteOwnerEmail = "site.owner@example.com";
+
 // The emulator keeps every email it would have sent. I find the verification
 // email for this address and open its link, which is what clicking it would do.
 async function verifyEmailThroughEmulator(request, email) {
@@ -34,6 +38,24 @@ async function verifyEmailThroughEmulator(request, email) {
 // Each exercise on the record page is its own card, so I find the card by its name
 function exerciseCard(page, name) {
     return page.locator("article", { has: page.getByRole("heading", { name, exact: true }) });
+}
+
+// The emulator shows a stand-in Google page in a popup where I make up an account.
+// Sometimes my click lands before that page's script is ready and nothing
+// happens, so I wait for it to settle and click again if the form doesn't show.
+async function signInWithGoogle(page, email, displayName) {
+    const popupPromise = page.waitForEvent("popup");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    const popup = await popupPromise;
+    await popup.waitForLoadState("networkidle");
+    const emailBox = popup.getByLabel("Email", { exact: true });
+    for (let attempt = 1; attempt <= 3 && !(await emailBox.isVisible()); attempt += 1) {
+        await popup.getByText("Add new account").click();
+        await emailBox.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+    }
+    await emailBox.fill(email);
+    await popup.getByLabel("Display name").fill(displayName);
+    await popup.getByRole("button", { name: /Sign in with Google\.com/ }).click();
 }
 
 async function addSet(page, exerciseName, reps, weight) {
@@ -126,28 +148,35 @@ test("email sign-up, a weekly plan and a workout, saved through the API", async 
 
 test("Google sign-in in a popup creates an account", async ({ page }) => {
     await page.goto("");
-    const popupPromise = page.waitForEvent("popup");
-    await page.getByRole("button", { name: "Continue with Google" }).click();
-    const popup = await popupPromise;
-
-    // The emulator shows a stand-in Google page where I make up an account.
-    // Sometimes my click lands before that page's script is ready and nothing
-    // happens, so I wait for it to settle and click again if the form doesn't show.
-    await popup.waitForLoadState("networkidle");
-    const emailBox = popup.getByLabel("Email", { exact: true });
-    for (let attempt = 1; attempt <= 3 && !(await emailBox.isVisible()); attempt += 1) {
-        await popup.getByText("Add new account").click();
-        await emailBox.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
-    }
-    await emailBox.fill(`gwen.${runId}@example.com`);
-    await popup.getByLabel("Display name").fill("Gwen Tester");
-    await popup.getByRole("button", { name: /Sign in with Google\.com/ }).click();
+    await signInWithGoogle(page, `gwen.${runId}@example.com`, "Gwen Tester");
 
     // A brand-new account goes to the welcome step first
     await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
     await page.getByRole("button", { name: "Skip for now" }).click();
     await expect(page).toHaveURL(/\/FITMM\/homepage$/);
     await expect(page.getByRole("heading", { name: "Hi, Gwen" })).toBeVisible();
+});
+
+test("the site owner sees how many browsers opened the website", async ({ page }) => {
+    // Only this account is in STATS_ADMIN_EMAILS. The backend tests check that
+    // every other account gets refused.
+    await page.goto("");
+    await signInWithGoogle(page, siteOwnerEmail, "Sam Owner");
+    await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+
+    // Settings shows the owner a link to the counts
+    await page.goto("settings");
+    await page.getByRole("link", { name: "See visitor counts" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/stats$/);
+    await expect(page.getByRole("heading", { name: "Visitors", exact: true })).toBeVisible();
+
+    // Every test with a page opened the site in its own fresh browser, this one
+    // included, and the owner is signed in, so neither number can be zero
+    const website = page.getByRole("row", { name: /^Website/ });
+    await expect(website.getByRole("cell").first()).toHaveText(/^[1-9]/);
+    await expect(website.getByRole("cell").last()).toHaveText(/^[1-9]/);
 });
 
 test("an unknown address shows the page-not-found screen", async ({ page }) => {

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import Login from "./pages/Login";
 import Homepage from "./pages/Homepage";
@@ -12,12 +12,14 @@ import ExerciseLibrary from "./pages/ExerciseLibrary";
 import ExerciseDetail from "./pages/ExerciseDetail";
 import Volume from "./pages/Volume";
 import NotFound from "./pages/NotFound";
+import Stats from "./pages/Stats";
 import CreateAPlan from "./components/CreateAPlan";
 import ListOfExercises from "./components/ListOfExercises";
 import DoubleCheck from "./components/DoubleCheck";
 import DoneCreating from "./components/DoneCreating";
 import RecordWorkout from "./components/RecordWorkout";
-import { AuthProvider, RequireAuth } from "./auth/AuthContext";
+import { AuthProvider, RequireAuth, useAuth } from "./auth/AuthContext";
+import { recordVisit } from "./api/statsApi";
 
 const signedIn = (element) => <RequireAuth>{element}</RequireAuth>;
 
@@ -38,6 +40,7 @@ const router = createBrowserRouter([
   { path: "/listOfExercises", element: signedIn(<ListOfExercises />) },
   { path: "/doublecheck", element: signedIn(<DoubleCheck />) },
   { path: "/doneCreating", element: signedIn(<DoneCreating />) },
+  { path: "/stats", element: signedIn(<Stats />) },
   // Anything else gets my own "page not found" instead of the router's error screen
   { path: "*", element: <NotFound /> },
 ], {
@@ -46,9 +49,20 @@ const router = createBrowserRouter([
   basename: (process.env.PUBLIC_URL || "").replace(/\/$/, "") || "/",
 });
 
+// Tells the API the site was opened, once a day, after Firebase says whether someone is signed in
+function VisitCounter() {
+  const { ready, user } = useAuth();
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (ready) recordVisit(signedIn);
+  }, [ready, signedIn]);
+  return null;
+}
+
 function App() {
   return (
     <AuthProvider>
+      <VisitCounter />
       <RouterProvider router={router} />
     </AuthProvider>
   );

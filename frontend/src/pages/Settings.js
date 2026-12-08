@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import TopNav from "../components/TopNav";
 import ProfileForm from "../components/ProfileForm";
@@ -36,6 +36,7 @@ import {
 import { clearAllLocalUserData, getStoredUser } from "../utils/fittmmStorage";
 import { invalidateExerciseCatalog } from "../hooks/useExerciseCatalog";
 import { formatHeight, formatWeight, weightFromLb, weightToLb, weightUnit } from "../utils/units";
+import { getVisitCounts } from "../api/statsApi";
 import "./Settings.css";
 
 const SECTIONS = [
@@ -648,6 +649,15 @@ function Settings() {
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [canSeeStats, setCanSeeStats] = useState(false);
+
+  // The API only shows visitor counts to the site owner, so I offer the link only when it answers
+  useEffect(() => {
+    Promise.resolve()
+      .then(() => getVisitCounts(1))
+      .then(() => setCanSeeStats(true))
+      .catch(() => {});
+  }, []);
 
   const loadProfile = useCallback(
     () =>
@@ -791,6 +801,18 @@ function Settings() {
               }}
             />
           </section>
+
+          {canSeeStats ? (
+            <section id="visitors" className="set-section" aria-labelledby="h-visitors">
+              <h2 id="h-visitors" className="set-h2">
+                Visitors
+              </h2>
+              <p className="set-muted">How many people open the website and the Android app.</p>
+              <Link to="/stats" className="f-btn">
+                See visitor counts
+              </Link>
+            </section>
+          ) : null}
         </div>
       </main>
     </div>

@@ -23,6 +23,16 @@ The Android app in `android/` has the same plan builder, workout recording, volu
 - `.github/workflows/android.yml` runs the unit tests and builds a release APK whenever `android/` changes. For a release that uses the live API, set the `FITTMM_API_URL` variable and the `GOOGLE_SERVICES_JSON` secret.
 - `.github/workflows/android-demo.yml` records the Android demo on an emulator, with `demo/android/` setting up a demo account and tapping through the app.
 
+## Visitor counts
+
+Both apps tell the API when they're opened, so I can see how many people use each one. Signed in with an email listed in the API's `STATS_ADMIN_EMAILS` setting, Settings shows a **Visitors** link to `/stats`: visitors per app today, in the last 7 and 30 days, signed-in accounts, and a day-by-day chart.
+
+- **What's sent:** a random ID the app makes for itself (kept in the browser's local storage or the app's private settings) and which app it is. When someone is signed in, the visit is tied to their account.
+- **What's stored:** a SHA-256 hash of that ID, the app, the UTC day and the account if any. No names, emails, IP addresses or page lists. Each browser or phone counts at most once a day per app.
+- **How long:** visits older than 400 days are deleted when the API starts (`VISIT_RETENTION_DAYS`). Deleting an account keeps its visits but unlinks them.
+- **Opting out:** the website sends nothing when the browser has Global Privacy Control or Do Not Track turned on.
+- **Limits:** it counts browsers and phones, not people, so clearing site data or switching browsers counts as a new visitor. Anyone can call the visit endpoint, so the numbers could be inflated on purpose.
+
 ## Built with
 
 React (JavaScript), React Router, Firebase Authentication, FastAPI, SQLAlchemy and MySQL. The React app is on GitHub Pages, the API is on Render, and the database is on Aiven. The Android app is written in Kotlin and Java with Material 3.
