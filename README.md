@@ -2,7 +2,9 @@
 
 **Live site:** https://enobot.github.io/FITMM/
 
-**Demo video:** https://youtu.be/qnr3QiOUB7o
+**Demo video (website):** https://youtu.be/qnr3QiOUB7o
+
+**Demo video (Android):** [FITTMM_Android_Demo.mp4](FITTMM_Android_Demo.mp4)
 
 FITTMM is a fitness app I made, for the web and Android, for planning a training week, logging workouts, and tracking training volume (reps × weight). I wanted something simpler than most workout apps, where the plan comes first and the exercise library is there when you need it. The website and the Android app share one account and one API, so a workout logged on the phone shows up on the website.
 
