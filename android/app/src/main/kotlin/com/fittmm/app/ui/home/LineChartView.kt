@@ -7,8 +7,10 @@ import android.graphics.Path
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import androidx.core.content.ContextCompat
 import com.fittmm.app.R
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -28,6 +30,10 @@ class LineChartView @JvmOverloads constructor(
     private var series: List<Series> = emptyList()
     private var labels: List<String> = emptyList()
     private var selected = -1
+    private var downX = 0f
+    private var downY = 0f
+    private var sliding = false
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val density = resources.displayMetrics.density
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -125,21 +131,55 @@ class LineChartView @JvmOverloads constructor(
         }
     }
 
+    // A tap picks a day, and a sideways slide moves along the days. An up or down
+    // swipe belongs to the page, so it still scrolls when it starts on the chart.
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val n = points
-        if (compact || n == 0) return super.onTouchEvent(event)
-        if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
-            // Keep the page from scrolling while a finger slides along the chart
-            parent?.requestDisallowInterceptTouchEvent(true)
-            val step = if (n <= 1) 1f else (chartRight - chartLeft) / (n - 1)
-            val index = ((event.x - chartLeft) / step).roundToInt().coerceIn(0, n - 1)
-            if (index != selected) {
-                selected = index
-                onSelect?.invoke(index)
-                invalidate()
+        if (compact || points == 0) return super.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                sliding = false
+                return true
             }
-            return true
+            MotionEvent.ACTION_MOVE -> {
+                val dx = abs(event.x - downX)
+                if (!sliding && dx > touchSlop && dx > abs(event.y - downY)) {
+                    sliding = true
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                if (sliding) select(event.x)
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                if (!sliding) {
+                    select(event.x)
+                    performClick()
+                }
+                sliding = false
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                sliding = false
+                return true
+            }
         }
         return super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    private fun select(x: Float) {
+        val n = points
+        val step = if (n <= 1) 1f else (chartRight - chartLeft) / (n - 1)
+        val index = ((x - chartLeft) / step).roundToInt().coerceIn(0, n - 1)
+        if (index != selected) {
+            selected = index
+            onSelect?.invoke(index)
+            invalidate()
+        }
     }
 }
