@@ -28,6 +28,8 @@ concurrency:
 
 jobs:
   build:
+    # FITTMM holds the same code, but only FITMM publishes the site
+    if: github.repository == 'enobot/FITMM'
     runs-on: ubuntu-latest
     defaults:
       run:

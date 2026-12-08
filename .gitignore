@@ -6,6 +6,16 @@ fitness.db
 .env
 test_fittmm.db
 
+# Android builds and local settings
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+android/**/*.iml
+android/app/google-services.json
+
 # Firebase CLI and local tooling
 /firebase-debug.log
 /.firebase/
