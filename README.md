@@ -67,5 +67,5 @@ GitHub Actions runs all of these on every push, and publishes the site from `mai
 
 ## Author
 
-Tracy Tran, Computer Science student at California State University, Fullerton
+Tracy Tran, founder of FITTMM. Software Engineer at Melissa and computer science student at California State University, Fullerton, graduating May 2027.
 [GitHub](https://github.com/enobot)
