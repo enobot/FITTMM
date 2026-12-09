@@ -6,11 +6,11 @@
 
 **Demo video (Android):** [FITTMM_Android_Demo.mp4](FITTMM_Android_Demo.mp4)
 
-FITTMM is a fitness app I made, for the web and Android, for planning a training week, logging workouts, and tracking training volume (reps × weight). I wanted something simpler than most workout apps, where the plan comes first and the exercise library is there when you need it. The website and the Android app share one account and one API, so a workout logged on the phone shows up on the website.
+FITTMM is a fitness app I made, for the web and Android, for planning a training week, logging workouts, and tracking training volume (reps × weight). I wanted something simpler than most workout apps, where the plan comes first and the exercise library is there when you need it. The website keeps its accounts and workouts in the API's database. The Android app signs in with Google and keeps everything on the phone, so the two don't share data.
 
 ## Features
 
-- Sign up and log in with Google or email
+- Sign up and log in with Google or email on the website, and with Google on Android
 - Weekly plan builder: pick your days, then pick exercises for each day
 - Record workouts set by set, in lb or kg
 - Volume page with weekly and daily charts, body parts, and best sets
@@ -21,15 +21,26 @@ FITTMM is a fitness app I made, for the web and Android, for planning a training
 
 The Android app in `android/` has the same plan builder, workout recording, volume charts, exercise library, plate calculator and settings, plus a home screen with today's session, a progress chart and a Body card for quick weigh-ins.
 
-- Build it in Android Studio, or run `./gradlew assembleDebug` in `android/`. The debug build signs in through the Auth emulator and calls the API on your computer (10.0.2.2 from the emulator).
-- `.github/workflows/android.yml` runs the unit tests and builds a release APK whenever `android/` changes. For a release that uses the live API, set the `FITTMM_API_URL` variable and the `GOOGLE_SERVICES_JSON` secret.
-- `.github/workflows/android-demo.yml` records the Android demo on an emulator, with `demo/android/` setting up a demo account and tapping through the app.
+**Accounts and data stay on the phone.** Sign-in and sign-up use the Google account picked on the phone (Android's Credential Manager). The app keeps only that account's email, to tell accounts apart, and its name. Each account's profile, plan, logged workouts, weigh-ins and custom exercises are saved in a JSON file in the app's private storage (`files/accounts/`). Nothing is sent to the FITTMM API, there's no password, and Android's cloud backup is turned off for the app.
+
+- Uninstalling the app, or **Delete account** in Settings, erases that data for good. There's no copy anywhere else.
+- Anyone who can unlock the phone can open the app, the same as any other app's local data.
+- The repositories still use the API's paths (`GET /profile`, `PUT /workout/plan`, ...), but `LocalServer.java` answers them on the phone with the same JSON and rules as the FastAPI routes. Its unit tests mirror the server's tests.
+- The 876-exercise library ships inside the app (`app/src/main/assets/exercise_library.json`). It comes from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is public domain (Unlicense), at commit `f00c92c`. Exercise photos still load from that commit on the jsDelivr CDN, and "Watch videos" opens a YouTube search.
+- The only network call left is the anonymous visit count (see below).
+
+Building it:
+
+- Build it in Android Studio, or run `./gradlew assembleDebug` in `android/`.
+- Google sign-in needs the app's OAuth web client ID. Put a `google-services.json` that has one in `android/app/`, and register the app's SHA-1 signing fingerprint for the `com.fittmm.app` Android client in the same Google Cloud project. Without the file, debug builds sign in to a local test account (`test-account@example.com`) so the app can still be tried on an emulator, and release builds show an error instead.
+- `.github/workflows/android.yml` runs the unit tests and builds a release APK whenever `android/` changes. It reads the `GOOGLE_SERVICES_JSON` secret for the client ID, and the `FITTMM_API_URL` variable for the visit count.
+- `.github/workflows/android-demo.yml` and `demo/android/` record the older demo, which signed in through the Firebase Auth emulator and the API. They haven't been updated for phone-only accounts yet.
 
 ## Visitor counts
 
 Both apps tell the API when they're opened, so I can see how many people use each one. Signed in with an email listed in the API's `STATS_ADMIN_EMAILS` setting, Settings shows a **Visitors** link to `/stats`: visitors per app today, in the last 7 and 30 days, signed-in accounts, and a day-by-day chart.
 
-- **What's sent:** a random ID the app makes for itself (kept in the browser's local storage or the app's private settings) and which app it is. When someone is signed in, the visit is tied to their account.
+- **What's sent:** a random ID the app makes for itself (kept in the browser's local storage or the app's private settings) and which app it is. When someone is signed in on the website, the visit is tied to their account. Android visits are always anonymous.
 - **What's stored:** a SHA-256 hash of that ID, the app, the UTC day and the account if any. No names, emails, IP addresses or page lists. Each browser or phone counts at most once a day per app.
 - **How long:** visits older than 400 days are deleted when the API starts (`VISIT_RETENTION_DAYS`). Deleting an account keeps its visits but unlinks them.
 - **Opting out:** the website sends nothing when the browser has Global Privacy Control or Do Not Track turned on.
