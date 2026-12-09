@@ -1,10 +1,6 @@
 package com.fittmm.app.data;
 
-import android.app.Activity;
-
 import androidx.annotation.Nullable;
-
-import com.google.firebase.auth.PhoneAuthCredential;
 
 import org.json.JSONObject;
 
@@ -13,24 +9,17 @@ import java.util.List;
 /**
  * Entry point the screens use. Each job lives in its own file: auth,
  * profile, plan, exercises, sessions, volume, and wiping data. Sign-in is
- * Firebase; everything else goes through the FITTMM API the website uses.
+ * Google; everything a person saves stays on this phone (see PhoneData).
  */
 public class FittmmRepository {
-    public static final String NOT_CONFIGURED = FirebaseAccess.NOT_CONFIGURED;
-
-    private final FirebaseAccess access = new FirebaseAccess();
-    private final ApiClient api = new ApiClient(access);
-    private final AuthRepository auth = new AuthRepository(access);
+    private final ApiClient api = new ApiClient();
+    private final AuthRepository auth = new AuthRepository();
     private final ProfileRepository profiles = new ProfileRepository(api);
     private final PlanRepository plans = new PlanRepository(api);
     private final ExerciseRepository exercises = new ExerciseRepository(api);
     private final SessionRepository sessions = new SessionRepository(api);
     private final VolumeRepository volume = new VolumeRepository(api);
-    private final UserDataCleaner cleaner = new UserDataCleaner(api, access);
-
-    public boolean isConfigured() {
-        return access.isConfigured();
-    }
+    private final UserDataCleaner cleaner = new UserDataCleaner(api);
 
     // ---------- Accounts ----------
 
@@ -42,32 +31,12 @@ public class FittmmRepository {
         return auth.isSignedIn();
     }
 
-    public boolean needsEmailVerification() {
-        return auth.needsEmailVerification();
-    }
-
     public String currentEmail() {
         return auth.currentEmail();
     }
 
     public void signOut() {
         auth.signOut();
-    }
-
-    public void signIn(String email, String password, Done callback) {
-        auth.signIn(email, password, callback);
-    }
-
-    public void signUp(UserProfile profile, String password, Done callback) {
-        auth.signUp(profile, password, callback);
-    }
-
-    public void signInWithProvider(Activity activity, String providerId, ValueCallback<Boolean> isNewUser) {
-        auth.signInWithProvider(activity, providerId, isNewUser);
-    }
-
-    public void recoverWithPhone(PhoneAuthCredential credential, ValueCallback<Boolean> hasPassword) {
-        auth.recoverWithPhone(credential, hasPassword);
     }
 
     // ---------- Profile ----------

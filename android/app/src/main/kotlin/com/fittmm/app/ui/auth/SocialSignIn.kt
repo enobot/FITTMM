@@ -7,52 +7,69 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.lifecycleScope
-import com.fittmm.app.FittmmApp
-import com.fittmm.app.data.AuthRepository
+import com.fittmm.app.BuildConfig
 import com.fittmm.app.data.FittmmRepository
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import kotlinx.coroutines.launch
 
+/** Used by debug builds that have no Google client ID (see continueWithGoogle). example.com is reserved for tests. */
+const val DEBUG_TEST_EMAIL = "test-account@example.com"
+
 /**
- * "Continue with Google" and "Continue with Apple".
+ * "Continue with Google". Android's Credential Manager shows the Google
+ * accounts on the phone and returns the one picked. I keep only its email
+ * and name, on this phone; there's no FITTMM account server.
  *
- * Google uses Android's Credential Manager (one tap) when the app has a real
- * Firebase project. Apple, and Google against the local emulator, use
- * Firebase's browser sign-in page. onDone gets whether the account is new;
- * onError gets "" when the person simply backed out.
+ * onDone gets whether the account is new on this phone; onError gets "" when
+ * the person simply backed out.
  */
-fun AppCompatActivity.continueWith(
-    providerId: String,
+fun AppCompatActivity.continueWithGoogle(
     repo: FittmmRepository,
     onDone: (Boolean) -> Unit,
     onError: (String) -> Unit,
 ) {
     val webClientId = googleWebClientId()
-    if (providerId == AuthRepository.GOOGLE && webClientId != null && !FittmmApp.usingAuthEmulator) {
-        lifecycleScope.launch {
-            try {
-                val option = GetSignInWithGoogleOption.Builder(webClientId).build()
-                val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-                val result = CredentialManager.create(this@continueWith).getCredential(this@continueWith, request)
-                val credential = result.credential
-                if (credential is CustomCredential &&
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) {
-                    val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                    repo.auth().signInWithGoogleIdToken(idToken, callback(onDone, onError))
-                } else {
-                    onError("Google didn't return an account. Try again.")
-                }
-            } catch (cancelled: GetCredentialCancellationException) {
-                onError("")
-            } catch (error: GetCredentialException) {
-                onError(error.message ?: "Couldn't sign in with Google.")
-            }
+    if (webClientId == null) {
+        if (BuildConfig.DEBUG) {
+            // No google-services.json in this build, so Google can't be asked. Debug builds
+            // sign in to a local test account instead, so the app can still be tried on an emulator.
+            repo.auth().signInWithGoogle(DEBUG_TEST_EMAIL, "Test Account", "Test", "Account", callback(onDone, onError))
+        } else {
+            onError("Google sign-in isn't set up in this build of the app.")
         }
         return
     }
-    repo.signInWithProvider(this, providerId, callback(onDone, onError))
+    lifecycleScope.launch {
+        try {
+            val option = GetSignInWithGoogleOption.Builder(webClientId).build()
+            val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+            val result = CredentialManager.create(this@continueWithGoogle)
+                .getCredential(this@continueWithGoogle, request)
+            val credential = result.credential
+            if (credential is CustomCredential &&
+                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
+                val google = GoogleIdTokenCredential.createFrom(credential.data)
+                repo.auth().signInWithGoogle(
+                    google.id,
+                    google.displayName.orEmpty(),
+                    google.givenName.orEmpty(),
+                    google.familyName.orEmpty(),
+                    callback(onDone, onError),
+                )
+            } else {
+                onError("Google didn't return an account. Try again.")
+            }
+        } catch (cancelled: GetCredentialCancellationException) {
+            onError("")
+        } catch (error: GetCredentialException) {
+            onError(error.message ?: "Couldn't sign in with Google.")
+        } catch (error: GoogleIdTokenParsingException) {
+            onError("Couldn't read the Google account. Try again.")
+        }
+    }
 }
 
 private fun callback(onDone: (Boolean) -> Unit, onError: (String) -> Unit) =

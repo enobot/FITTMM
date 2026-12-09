@@ -3,12 +3,9 @@ package com.fittmm.app.ui.auth
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.widget.ArrayAdapter
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
-import com.fittmm.app.BuildConfig
-import com.fittmm.app.data.AuthRepository
 import com.fittmm.app.data.FittmmRepository
-import com.fittmm.app.data.UserProfile
 import com.fittmm.app.databinding.ActivitySignupBinding
 import com.fittmm.app.logic.AccountRules
 import com.fittmm.app.ui.showError
@@ -36,13 +33,6 @@ class SignupActivity : AppCompatActivity() {
         binding.genderSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, GENDERS)
         binding.birthdayButton.setOnClickListener { pickBirthday() }
         binding.signupButton.setOnClickListener { submit() }
-        binding.social.googleButton.setOnClickListener { social(AuthRepository.GOOGLE) }
-        binding.social.appleButton.setOnClickListener { social(AuthRepository.APPLE) }
-        // Hidden until Apple sign-in is set up (see ENABLE_APPLE in build.gradle.kts)
-        binding.social.appleButton.isVisible = BuildConfig.ENABLE_APPLE
-        if (!repo.isConfigured()) {
-            binding.errorText.showError(FittmmRepository.NOT_CONFIGURED)
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -66,17 +56,12 @@ class SignupActivity : AppCompatActivity() {
 
     private fun setBusy(busy: Boolean) {
         binding.signupButton.isEnabled = !busy
-        binding.social.googleButton.isEnabled = !busy
-        binding.social.appleButton.isEnabled = !busy
-        binding.signupButton.text = if (busy) "Creating your account..." else "Sign up"
+        binding.signupButton.text = if (busy) "Creating your account..." else "Sign up with Google"
     }
 
     private fun submit() {
         val first = binding.firstNameInput.text?.toString()?.trim().orEmpty()
         val last = binding.lastNameInput.text?.toString()?.trim().orEmpty()
-        val email = binding.emailInput.text?.toString()?.trim()?.lowercase().orEmpty()
-        val password = binding.passwordInput.text?.toString().orEmpty()
-        val confirm = binding.confirmInput.text?.toString().orEmpty()
         if (first.isEmpty() || last.isEmpty()) {
             binding.errorText.showError("Please enter your first and last name.")
             return
@@ -85,21 +70,9 @@ class SignupActivity : AppCompatActivity() {
             binding.errorText.showError("Please select your birthday.")
             return
         }
-        if (email.isEmpty() || password.isEmpty()) {
-            binding.errorText.showError("Please enter email and password.")
-            return
-        }
-        if (password != confirm) {
-            binding.errorText.showError("Passwords do not match.")
-            return
-        }
         val age = AccountRules.ageOn(birthdayIso, Calendar.getInstance())
         if (age == null || age < AccountRules.MINIMUM_AGE) {
             binding.errorText.showError("You need to be at least 13 to use FITTMM.")
-            return
-        }
-        AccountRules.passwordProblem(password)?.let {
-            binding.errorText.showError(it)
             return
         }
         val weight = readNumber(binding.weightInput.text?.toString())
@@ -113,44 +86,28 @@ class SignupActivity : AppCompatActivity() {
             return
         }
         val genderValue = binding.genderSpinner.selectedItem?.toString().orEmpty()
-        val profile = UserProfile().apply {
-            fname = first
-            lname = last
-            this.email = email
-            dateOfBirth = birthdayIso
-        }
-
-        // The API accepts these once the email is verified
-        val pending = JSONObject()
+        val details = JSONObject()
             .put("fname", first)
             .put("lname", last)
             .put("date_of_birth", birthdayIso)
-        if (!genderValue.startsWith("Gender")) pending.put("gender", genderValue.lowercase())
-        if (weight > 0) pending.put("weight", weight)
-        if (height > 0) pending.put("height", height)
-        PendingProfile.save(this, email, pending)
+        if (!genderValue.startsWith("Gender")) details.put("gender", genderValue.lowercase())
+        if (weight > 0) details.put("weight", weight)
+        if (height > 0) details.put("height", height)
 
         binding.errorText.showError(null)
         setBusy(true)
-        repo.signUp(profile, password, object : FittmmRepository.Done {
-            override fun onSuccess() {
-                if (isDestroyed) return
-                openClearingTask(VerifyEmailActivity::class.java)
-            }
-
-            override fun onError(message: String) {
-                if (isDestroyed) return
-                setBusy(false)
-                binding.errorText.showError(message)
-            }
-        })
-    }
-
-    private fun social(providerId: String) {
-        binding.errorText.showError(null)
-        setBusy(true)
-        continueWith(providerId, repo,
-            onDone = { if (!isDestroyed) routeAfterSignIn(repo) },
+        continueWithGoogle(repo,
+            onDone = { isNew ->
+                if (isDestroyed) return@continueWithGoogle
+                if (isNew) {
+                    routeAfterSignIn(repo, details)
+                } else {
+                    // This Google account already has data on this phone; I keep it rather than overwrite it
+                    Toast.makeText(this, "Welcome back. This Google account already has an account on this phone.",
+                        Toast.LENGTH_LONG).show()
+                    routeAfterSignIn(repo)
+                }
+            },
             onError = { message ->
                 if (!isDestroyed) {
                     setBusy(false)

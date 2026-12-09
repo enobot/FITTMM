@@ -121,7 +121,7 @@ class ExerciseDetailActivity : AppCompatActivity() {
         binding.videoSearchRow.visibility = if (result.configured) View.VISIBLE else View.GONE
         when {
             !result.configured -> {
-                binding.videoStatus.text = "Video picks aren't set up on this server yet."
+                binding.videoStatus.text = "How-to videos for this exercise open in YouTube."
                 binding.youtubeButton.text = "Search YouTube for this exercise"
             }
             result.videos.isEmpty() -> {

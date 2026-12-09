@@ -1,6 +1,5 @@
 package com.fittmm.app.ui.auth
 
-import android.content.Context
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import com.fittmm.app.data.FittmmRepository
@@ -10,44 +9,18 @@ import com.fittmm.app.ui.settings.SettingsActivity
 import org.json.JSONObject
 
 /**
- * Sign-up details wait here until the email is verified, because the API
- * only accepts verified accounts. Same idea as the website's pending profile.
+ * Where to go after any successful sign-in: finish the profile if it's
+ * incomplete, otherwise home. profileChanges (from the sign-up form) are
+ * saved first.
  */
-object PendingProfile {
-    private const val PREFS = "fittmm_pending_profile"
-
-    fun save(context: Context, email: String, changes: JSONObject) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("email", email.lowercase())
-            .putString("changes", changes.toString())
-            .apply()
-    }
-
-    fun take(context: Context, email: String): JSONObject? {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getString("email", "").equals(email, ignoreCase = true)) return null
-        return prefs.getString("changes", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
-    }
-
-    fun clear(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
-    }
-}
-
-/**
- * Where to go after any successful sign-in: verify the email first, then
- * finish the profile if it's incomplete, otherwise home.
- */
-fun AppCompatActivity.routeAfterSignIn(repo: FittmmRepository, onError: (String) -> Unit = {}) {
-    if (repo.needsEmailVerification()) {
-        openClearingTask(VerifyEmailActivity::class.java)
-        return
-    }
-    val pending = PendingProfile.take(this, repo.currentEmail())
+fun AppCompatActivity.routeAfterSignIn(
+    repo: FittmmRepository,
+    profileChanges: JSONObject? = null,
+    onError: (String) -> Unit = {},
+) {
     val callback = object : FittmmRepository.ValueCallback<UserProfile> {
         override fun onSuccess(value: UserProfile?) {
             if (isDestroyed) return
-            if (pending != null) PendingProfile.clear(this@routeAfterSignIn)
             if (value != null && !value.profileComplete) {
                 startActivity(Intent(this@routeAfterSignIn, HomeActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -67,7 +40,7 @@ fun AppCompatActivity.routeAfterSignIn(repo: FittmmRepository, onError: (String)
             openClearingTask(HomeActivity::class.java)
         }
     }
-    if (pending != null) repo.updateProfile(pending, callback) else repo.loadProfile(callback)
+    if (profileChanges != null) repo.updateProfile(profileChanges, callback) else repo.loadProfile(callback)
 }
 
 fun AppCompatActivity.openClearingTask(target: Class<*>) {

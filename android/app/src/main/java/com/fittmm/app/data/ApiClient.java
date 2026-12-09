@@ -6,7 +6,6 @@ import android.os.Looper;
 import androidx.annotation.Nullable;
 
 import com.fittmm.app.BuildConfig;
-import com.google.firebase.auth.FirebaseUser;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -24,23 +23,20 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Calls the FITTMM API (the same one the website uses) with the signed-in
- * user's Firebase ID token. Network work runs off the main thread; callbacks
- * come back on it.
+ * How the repositories reach the person's data. The paths are still the
+ * FITTMM API's (GET /profile, PUT /workout/plan, ...), but the answers now
+ * come from this phone: PhoneData runs each request through LocalServer.
+ *
+ * The only thing that still goes over the internet is the anonymous visit
+ * count (sendAnonymously), with no account attached.
  */
 public final class ApiClient {
-    private static final ExecutorService IO = Executors.newFixedThreadPool(4);
+    private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
     private static final int TIMEOUT_MS = 20000;
-
-    private final FirebaseAccess access;
 
     /** Created on first use, so the static helpers below also work off-device in unit tests. */
     private static final class Main {
         static final Handler HANDLER = new Handler(Looper.getMainLooper());
-    }
-
-    public ApiClient(FirebaseAccess access) {
-        this.access = access;
     }
 
     /** value is a JSONObject, a JSONArray, or null for an empty body. */
@@ -51,55 +47,25 @@ public final class ApiClient {
     }
 
     public void get(String path, Callback callback) {
-        request("GET", path, null, callback);
+        PhoneData.request("GET", path, null, callback);
     }
 
     public void send(String method, String path, @Nullable JSONObject body, Callback callback) {
-        request(method, path, body, callback);
+        PhoneData.request(method, path, body, callback);
     }
 
-    private void request(String method, String path, @Nullable JSONObject body, Callback callback) {
-        if (!access.isConfigured()) {
-            callback.onError(FirebaseAccess.NOT_CONFIGURED, 0);
-            return;
-        }
-        FirebaseUser user = access.auth.getCurrentUser();
-        if (user == null) {
-            callback.onError("You are not signed in.", 401);
-            return;
-        }
-        // Cached until it nears expiry; Firebase refreshes it as needed
-        user.getIdToken(false)
-                .addOnSuccessListener(result -> IO.execute(() -> run(method, path, body, result.getToken(), callback)))
-                .addOnFailureListener(error -> callback.onError(FirebaseAccess.message(error), 401));
+    /** For the visit counter: goes to the FITTMM server with no sign-in and nothing about the person. */
+    public void sendAnonymously(String method, String path, @Nullable JSONObject body, Callback callback) {
+        NETWORK.execute(() -> run(method, path, body, callback));
     }
 
-    /** For calls that also work signed out (visit counts): the token goes along only when someone is signed in. */
-    public void sendSignedInIfPossible(String method, String path, @Nullable JSONObject body, Callback callback) {
-        FirebaseUser user = isSignedIn() ? access.auth.getCurrentUser() : null;
-        if (user == null) {
-            IO.execute(() -> run(method, path, body, null, callback));
-            return;
-        }
-        user.getIdToken(false)
-                .addOnSuccessListener(result -> IO.execute(() -> run(method, path, body, result.getToken(), callback)))
-                .addOnFailureListener(error -> IO.execute(() -> run(method, path, body, null, callback)));
-    }
-
-    public boolean isSignedIn() {
-        return access.isConfigured() && access.auth.getCurrentUser() != null;
-    }
-
-    private void run(String method, String path, @Nullable JSONObject body, @Nullable String token, Callback callback) {
+    private void run(String method, String path, @Nullable JSONObject body, Callback callback) {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(BuildConfig.API_BASE_URL + path).openConnection();
             connection.setRequestMethod(method);
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
-            if (token != null) {
-                connection.setRequestProperty("Authorization", "Bearer " + token);
-            }
             connection.setRequestProperty("Accept", "application/json");
             if (body != null) {
                 byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
@@ -155,7 +121,7 @@ public final class ApiClient {
         }
     }
 
-    /** FastAPI errors look like {"detail": "..."} or {"detail": [{"msg": "..."}]}. */
+    /** FastAPI errors look like {"detail": "..."} or {"detail": [{"msg": "..."}]}. LocalServer uses the first kind. */
     static String errorMessage(@Nullable Object parsed, int status) {
         if (parsed instanceof JSONObject) {
             Object detail = ((JSONObject) parsed).opt("detail");

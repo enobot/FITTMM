@@ -4,12 +4,15 @@ plugins {
     id("com.google.gms.google-services") apply false
 }
 
+// google-services.json only supplies the Google sign-in client ID
+// (default_web_client_id). Accounts and data stay on the phone; there's no Firebase.
 if (file("google-services.json").exists()) {
     pluginManager.apply("com.google.gms.google-services")
 }
 
-// The FITTMM API. Debug builds default to the computer running the emulator;
-// override with -PfittmmApiUrl=https://api.example.com (or in gradle.properties).
+// The FITTMM API, which now only receives the anonymous visit count. Debug builds
+// default to the computer running the emulator; override with
+// -PfittmmApiUrl=https://api.example.com (or in gradle.properties).
 val debugApiUrl = (findProperty("fittmmDebugApiUrl") as String?) ?: "http://10.0.2.2:8000"
 val releaseApiUrl = (findProperty("fittmmApiUrl") as String?) ?: "https://api.example.com"
 
@@ -23,13 +26,6 @@ fun setting(property: String, env: String): String? =
 
 val releaseKeystore = setting("fittmmKeystore", "FITTMM_KEYSTORE")
 
-// Sign-in options that need extra paid setup in Firebase stay hidden, same as
-// on the website: Apple needs an Apple Developer membership, and texting a
-// recovery code needs Firebase's pay-as-you-go plan. I turn one on by building
-// with -PfittmmEnableApple=true or -PfittmmEnablePhone=true.
-fun turnedOn(property: String): Boolean =
-    (findProperty(property) as String?)?.trim()?.lowercase() == "true"
-
 android {
     namespace = "com.fittmm.app"
     compileSdk = 35
@@ -41,8 +37,6 @@ android {
         versionCode = 3
         versionName = "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("boolean", "ENABLE_APPLE", turnedOn("fittmmEnableApple").toString())
-        buildConfigField("boolean", "ENABLE_PHONE", turnedOn("fittmmEnablePhone").toString())
     }
 
     signingConfigs {
@@ -94,9 +88,7 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-    implementation("com.google.firebase:firebase-auth")
-    // One-tap Google sign-in
+    // Google sign-in through Android's Credential Manager
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

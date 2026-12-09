@@ -26,8 +26,6 @@ import com.fittmm.app.logic.DaySession
 import com.fittmm.app.logic.ProgressSeries
 import com.fittmm.app.logic.WeightUnits
 import com.fittmm.app.ui.Units
-import com.fittmm.app.ui.auth.VerifyEmailActivity
-import com.fittmm.app.ui.auth.openClearingTask
 import com.fittmm.app.ui.dp
 import com.fittmm.app.ui.library.ExerciseLibraryActivity
 import com.fittmm.app.ui.plan.ExerciseListActivity
@@ -132,10 +130,6 @@ class HomeActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (!requireSignedIn(repo)) {
-            return
-        }
-        if (repo.needsEmailVerification()) {
-            openClearingTask(VerifyEmailActivity::class.java)
             return
         }
         load()

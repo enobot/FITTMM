@@ -2,7 +2,6 @@ package com.fittmm.app.ui.settings
 
 import android.app.DatePickerDialog
 import android.os.Bundle
-import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
@@ -11,10 +10,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
-import com.fittmm.app.BuildConfig
 import com.fittmm.app.FittmmApp
 import com.fittmm.app.R
-import com.fittmm.app.data.AuthRepository
 import com.fittmm.app.data.FittmmRepository
 import com.fittmm.app.data.UserProfile
 import com.fittmm.app.data.WeightEntry
@@ -30,7 +27,6 @@ import com.fittmm.app.ui.wireBack
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
-import com.google.firebase.auth.PhoneAuthCredential
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -38,7 +34,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Profile, body weight, sign-in methods, recovery phone, theme, and your data. */
+/** Profile, body weight, the signed-in account, theme, and your data. */
 class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private val repo = FittmmRepository()
@@ -47,7 +43,6 @@ class SettingsActivity : AppCompatActivity() {
     private var birthdayIso = ""
     private var logDate = ""
     private var weightEdited = false
-    private var verificationId = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,9 +70,6 @@ class SettingsActivity : AppCompatActivity() {
         binding.saveProfileButton.setOnClickListener { saveProfile() }
         binding.logDateButton.setOnClickListener { pickLogDate() }
         binding.logWeightButton.setOnClickListener { logWeight() }
-        binding.changePasswordButton.setOnClickListener { changePassword() }
-        binding.phoneButton.setOnClickListener { phoneAction() }
-        binding.removePhoneButton.setOnClickListener { removePhone() }
         binding.themeButton.setOnClickListener { toggleTheme() }
         binding.wipeButton.setOnClickListener { confirmWipe() }
         binding.deleteAccountButton.setOnClickListener { confirmDelete() }
@@ -86,7 +78,7 @@ class SettingsActivity : AppCompatActivity() {
             openClearingTask(LoginActivity::class.java)
         }
         refreshThemeLabel()
-        bindSecurity()
+        bindAccount()
         loadProfile()
     }
 
@@ -332,184 +324,10 @@ class SettingsActivity : AppCompatActivity() {
         })
     }
 
-    // ---------- Sign-in and security ----------
+    // ---------- Account ----------
 
-    private fun bindSecurity() {
-        val auth = repo.auth()
-        val verified = if (auth.isEmailVerified) "Verified" else "Not verified"
-        binding.emailText.text = "${auth.currentEmail()}  ($verified)"
-        val providers = auth.providers()
-
-        binding.providersList.removeAllViews()
-        // Apple is only listed once it's turned on (ENABLE_APPLE), like on the website
-        val options = listOf(
-            AuthRepository.PASSWORD to "Email and password",
-            AuthRepository.GOOGLE to "Google",
-            AuthRepository.APPLE to "Apple",
-        ).filter { (id, _) -> id != AuthRepository.APPLE || BuildConfig.ENABLE_APPLE }
-        for ((id, label) in options) {
-            val on = providers.contains(id)
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(52)
-            }
-            row.addView(TextView(this).apply {
-                text = "$label\n${if (on) "Connected" else "Not connected"}"
-                setTextColor(ContextCompat.getColor(context, R.color.text))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            if (id != AuthRepository.PASSWORD) {
-                row.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                    text = if (on) "Disconnect" else "Connect"
-                    isEnabled = !on || providers.count { it != AuthRepository.PHONE } > 1
-                    setOnClickListener { if (on) disconnect(id) else connect(id) }
-                })
-            }
-            binding.providersList.addView(row)
-        }
-
-        val hasPassword = providers.contains(AuthRepository.PASSWORD)
-        binding.passwordTitle.text = if (hasPassword) "Change password" else "Add a password"
-        binding.currentPasswordLayout.visibility = if (hasPassword) View.VISIBLE else View.GONE
-        binding.changePasswordButton.text = if (hasPassword) "Change password" else "Add password"
-
-        binding.phoneSection.visibility = if (BuildConfig.ENABLE_PHONE) View.VISIBLE else View.GONE
-        val phone = auth.phoneNumber()
-        binding.phoneText.text = if (phone.isEmpty()) "Not added" else AccountRules.formatPhone(phone)
-        binding.removePhoneButton.visibility = if (phone.isEmpty()) View.GONE else View.VISIBLE
-        resetPhoneForm()
-    }
-
-    private fun connect(providerId: String) {
-        repo.auth().linkProvider(this, providerId, securityResult("${label(providerId)} connected."))
-    }
-
-    private fun disconnect(providerId: String) {
-        repo.auth().unlinkProvider(providerId, securityResult("${label(providerId)} disconnected."))
-    }
-
-    private fun label(providerId: String) = if (providerId == AuthRepository.GOOGLE) "Google" else "Apple"
-
-    private fun securityResult(success: String) = object : FittmmRepository.Done {
-        override fun onSuccess() {
-            if (isDestroyed) return
-            bindSecurity()
-            note(binding.passwordMessage, success, ok = true)
-        }
-
-        override fun onError(message: String) {
-            if (!isDestroyed && message.isNotEmpty()) note(binding.passwordMessage, message, ok = false)
-        }
-    }
-
-    private fun changePassword() {
-        val current = binding.currentPasswordInput.text?.toString().orEmpty()
-        val next = binding.newPasswordInput.text?.toString().orEmpty()
-        if (next != binding.confirmPasswordInput.text?.toString().orEmpty()) {
-            return note(binding.passwordMessage, "Passwords do not match.", ok = false)
-        }
-        AccountRules.passwordProblem(next)?.let { return note(binding.passwordMessage, it, ok = false) }
-        val hasPassword = repo.auth().providers().contains(AuthRepository.PASSWORD)
-        if (hasPassword && current.isEmpty()) {
-            return note(binding.passwordMessage, "Enter your current password.", ok = false)
-        }
-        binding.changePasswordButton.isEnabled = false
-        repo.auth().changePassword(current, next, object : FittmmRepository.Done {
-            override fun onSuccess() {
-                if (isDestroyed) return
-                binding.changePasswordButton.isEnabled = true
-                listOf(binding.currentPasswordInput, binding.newPasswordInput, binding.confirmPasswordInput)
-                    .forEach { it.setText("") }
-                bindSecurity()
-                note(binding.passwordMessage,
-                    if (hasPassword) "Password changed." else "Password added. You can now log in with your email too.",
-                    ok = true)
-            }
-
-            override fun onError(message: String) {
-                if (isDestroyed) return
-                binding.changePasswordButton.isEnabled = true
-                note(binding.passwordMessage, message, ok = false)
-            }
-        })
-    }
-
-    private fun resetPhoneForm() {
-        verificationId = ""
-        binding.phoneLayout.hint = "Phone number, like +1 555 123 4567"
-        binding.phoneInput.inputType = InputType.TYPE_CLASS_PHONE
-        binding.phoneInput.setText("")
-        binding.phoneButton.text = if (repo.auth().phoneNumber().isEmpty()) "Text me a code" else "Change number"
-    }
-
-    private fun phoneAction() {
-        val value = binding.phoneInput.text?.toString()?.trim().orEmpty()
-        if (verificationId.isEmpty()) {
-            val e164 = AccountRules.normalizePhone(value)
-                ?: return note(binding.phoneMessage, "Enter a full phone number, like +1 555 123 4567.", ok = false)
-            binding.phoneButton.isEnabled = false
-            repo.auth().sendPhoneCode(this, e164, object : AuthRepository.CodeSent {
-                override fun onCodeSent(verificationId: String) {
-                    if (isDestroyed) return
-                    binding.phoneButton.isEnabled = true
-                    this@SettingsActivity.verificationId = verificationId
-                    binding.phoneLayout.hint = "6-digit code"
-                    binding.phoneInput.inputType = InputType.TYPE_CLASS_NUMBER
-                    binding.phoneInput.setText("")
-                    binding.phoneButton.text = "Verify"
-                    note(binding.phoneMessage, "We texted a code to ${AccountRules.formatPhone(e164)}.", ok = true)
-                }
-
-                override fun onVerified(credential: PhoneAuthCredential) {
-                    if (!isDestroyed) linkPhone(credential)
-                }
-
-                override fun onError(message: String) {
-                    if (isDestroyed) return
-                    binding.phoneButton.isEnabled = true
-                    note(binding.phoneMessage, message, ok = false)
-                }
-            })
-        } else {
-            if (!Regex("^\\d{6}$").matches(value)) {
-                return note(binding.phoneMessage, "Enter the 6-digit code from the text message.", ok = false)
-            }
-            linkPhone(AuthRepository.codeCredential(verificationId, value))
-        }
-    }
-
-    private fun linkPhone(credential: PhoneAuthCredential) {
-        binding.phoneButton.isEnabled = false
-        repo.auth().linkPhone(credential, object : FittmmRepository.Done {
-            override fun onSuccess() {
-                if (isDestroyed) return
-                binding.phoneButton.isEnabled = true
-                bindSecurity()
-                note(binding.phoneMessage,
-                    "Recovery phone set to ${AccountRules.formatPhone(repo.auth().phoneNumber())}.", ok = true)
-            }
-
-            override fun onError(message: String) {
-                if (isDestroyed) return
-                binding.phoneButton.isEnabled = true
-                note(binding.phoneMessage, message, ok = false)
-            }
-        })
-    }
-
-    private fun removePhone() {
-        repo.auth().unlinkProvider(AuthRepository.PHONE, object : FittmmRepository.Done {
-            override fun onSuccess() {
-                if (isDestroyed) return
-                bindSecurity()
-                note(binding.phoneMessage, "Recovery phone removed.", ok = true)
-            }
-
-            override fun onError(message: String) {
-                if (!isDestroyed) note(binding.phoneMessage, message, ok = false)
-            }
-        })
+    private fun bindAccount() {
+        binding.emailText.text = "Signed in with Google as ${repo.currentEmail()}"
     }
 
     // ---------- Appearance and data ----------
@@ -547,42 +365,21 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    /** There's no server account to re-check, so a clear warning stands in for re-entering a password. */
     private fun confirmDelete() {
-        val hasPassword = repo.auth().providers().contains(AuthRepository.PASSWORD)
-        val input = TextInputEditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            hint = "Your password"
-        }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(8), dp(24), 0)
-            if (hasPassword) addView(input)
-        }
         MaterialAlertDialogBuilder(this)
             .setTitle("Delete your account?")
-            .setMessage(
-                if (hasPassword) "This can't be undone. Enter your password to confirm."
-                else "This can't be undone. You'll confirm with Google or Apple first."
-            )
-            .setView(box)
+            .setMessage("This can't be undone. Your profile, plan, workout history, custom exercises and " +
+                "weigh-ins will be erased from this phone.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete account") { _, _ ->
-                val password = if (hasPassword) input.text?.toString().orEmpty() else null
-                repo.auth().reauthenticate(this, password, object : FittmmRepository.Done {
+                repo.deleteAccount(object : FittmmRepository.Done {
                     override fun onSuccess() {
-                        repo.deleteAccount(object : FittmmRepository.Done {
-                            override fun onSuccess() {
-                                if (!isDestroyed) openClearingTask(LoginActivity::class.java)
-                            }
-
-                            override fun onError(message: String) {
-                                if (!isDestroyed) alert(message)
-                            }
-                        })
+                        if (!isDestroyed) openClearingTask(LoginActivity::class.java)
                     }
 
                     override fun onError(message: String) {
-                        if (!isDestroyed && message.isNotEmpty()) alert(message)
+                        if (!isDestroyed) alert(message)
                     }
                 })
             }

@@ -3,8 +3,8 @@
 # GitHub Release.
 #
 # Repository settings it reads (Settings > Secrets and variables > Actions):
-#   variable FITTMM_API_URL          the deployed API, e.g. https://fittmm-api.onrender.com
-#   secret   GOOGLE_SERVICES_JSON    contents of google-services.json from the Firebase console
+#   variable FITTMM_API_URL          the deployed API (it only counts anonymous visits now)
+#   secret   GOOGLE_SERVICES_JSON    google-services.json; the app only reads the Google sign-in client ID from it
 #   secrets  ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 #            ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD   (optional release signing key)
 name: Android
@@ -48,7 +48,7 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
-      - name: Add the Firebase project
+      - name: Add the Google sign-in client ID
         if: env.GOOGLE_SERVICES_JSON != ''
         run: printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
 
@@ -70,7 +70,7 @@ jobs:
           {
             echo "### Android build"
             echo "- API: \`$API_URL\`"
-            if [ -f app/google-services.json ]; then echo "- Firebase: project from GOOGLE_SERVICES_JSON"; else echo "- Firebase: none set; sign-in only works against the local Auth emulator"; fi
+            if [ -f app/google-services.json ]; then echo "- Google sign-in: client ID from GOOGLE_SERVICES_JSON"; else echo "- Google sign-in: no client ID set, so this release build can't sign in (debug builds use a test account)"; fi
             if [ -n "$FITTMM_KEYSTORE" ]; then echo "- Signed with the release key"; else echo "- Signed with the debug key (installs for testing; not for the Play Store)"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 

@@ -16,8 +16,9 @@ import java.util.UUID;
 /**
  * Tells the FITTMM API the app was opened, so the site owner can see how many
  * people use it. The first launch makes a random ID, kept in this app's own
- * settings; that ID and "android" are all that's sent. No name, email or list
- * of screens. Main thread only.
+ * settings; that ID and "android" are all that's sent. No name, email, account
+ * or list of screens: accounts live only on the phone now, so the visit is
+ * always counted as signed out. Main thread only.
  */
 public final class VisitCounter {
     private static final String PREFS = "fittmm_visits";
@@ -34,10 +35,10 @@ public final class VisitCounter {
             return;
         }
         if (api == null) {
-            api = new ApiClient(new FirebaseAccess());
+            api = new ApiClient();
         }
         SharedPreferences prefs = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        boolean signedIn = api.isSignedIn();
+        boolean signedIn = false;
         String day = VisitRule.utcDay(new Date());
         if (!VisitRule.isDue(prefs.getString(LAST_VISIT, null), day, signedIn)) {
             return;
@@ -55,7 +56,7 @@ public final class VisitCounter {
             return;
         }
         sending = true;
-        api.sendSignedInIfPossible("POST", "/stats/visit", body, new ApiClient.Callback() {
+        api.sendAnonymously("POST", "/stats/visit", body, new ApiClient.Callback() {
             @Override
             public void onSuccess(@Nullable Object value) {
                 prefs.edit().putString(LAST_VISIT, VisitRule.key(day, signedIn)).apply();
