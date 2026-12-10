@@ -1,15 +1,9 @@
 import { API_BASE_URL } from "../apiConfig";
 import { currentToken } from "../auth/token";
+import { PLAN_DAY_ORDER } from "../plan/days";
+import { cleanTarget } from "../plan/targets";
 
-export const PLAN_DAY_ORDER = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+export { PLAN_DAY_ORDER };
 
 async function authHeaders() {
   const token = await currentToken();
@@ -170,7 +164,7 @@ export async function ensureExerciseIds(displayNames) {
   return map;
 }
 
-export async function buildPlanCreatePayload(selections, meta = {}) {
+export async function buildPlanCreatePayload(selections, meta = {}, targets = {}) {
   const names = new Set();
   PLAN_DAY_ORDER.forEach((day) => {
     (selections[day] || []).forEach((n) => names.add(n));
@@ -181,7 +175,8 @@ export async function buildPlanCreatePayload(selections, meta = {}) {
     (selections[day] || []).forEach((name) => {
       const id = idByName[name];
       if (id != null) {
-        workout_exercises.push({ exerciseid: id, day_of_week: dayIdx });
+        const target = targets[day]?.[name];
+        workout_exercises.push({ exerciseid: id, day_of_week: dayIdx, ...(target ? cleanTarget(target) : {}) });
       }
     });
   });

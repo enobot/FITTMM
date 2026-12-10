@@ -47,6 +47,12 @@ class Token(BaseModel):
 class WorkoutExerciseCreate(BaseModel):
     exerciseid: int
     day_of_week: int
+    # What to aim for. reps..reps_max is the rep range; reps_max may be empty.
+    sets: Optional[int] = Field(None, ge=1, le=20)
+    reps: Optional[int] = Field(None, ge=1, le=100)
+    reps_max: Optional[int] = Field(None, ge=1, le=100)
+    rest_seconds: Optional[int] = Field(None, ge=0, le=600)
+    progression: Optional[str] = Field(None, max_length=250)
 
 
 class WorkoutCreate(BaseModel):
@@ -74,6 +80,9 @@ class WorkoutExerciseReturn(BaseModel):
     exerciseid: int
     sets: Optional[int]
     reps: Optional[int]
+    reps_max: Optional[int] = None
+    rest_seconds: Optional[int] = None
+    progression: Optional[str] = None
     weight: Optional[float]
     duration: Optional[float]
     day_of_week: int

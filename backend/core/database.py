@@ -150,6 +150,9 @@ class WorkoutExercise(Base):
     # "sets" is reserved in MySQL; explicit name + quote so SQL emits `sets`.
     sets = Column("sets", Integer, nullable=True, quote=True)
     reps = Column(Integer, nullable=True)
+    reps_max = Column(Integer, nullable=True)         # top of the rep range
+    rest_seconds = Column(Integer, nullable=True)
+    progression = Column(String(250), nullable=True)
     weight = Column(Float, nullable=True)
     duration = Column(Float, nullable=True)
     day_of_week = Column(Integer)       # 0 - 6 int representing days of the week, Sun = 0, Mon = 1... Sat = 6

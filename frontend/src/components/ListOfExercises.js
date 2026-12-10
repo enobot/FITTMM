@@ -6,6 +6,7 @@ import {
   selectionsFromApiPlan,
   createCustomExercise,
 } from "../api/workoutApi";
+import { targetsFromApiPlan } from "../plan/targets";
 import { useExerciseCatalog, nameKey, invalidateExerciseCatalog } from "../hooks/useExerciseCatalog";
 
 const PAGE_SIZE = 60;
@@ -53,7 +54,8 @@ const PRESET_NAMES_LOWER = new Set(
 );
 
 function flowSourceFromLocation(location) {
-  return location.state?.source === "weekly-edit" ? "weekly-edit" : "new-plan";
+  const source = location.state?.source;
+  return source === "weekly-edit" || source === "recommend" ? source : "new-plan";
 }
 
 function ListOfExercises() {
@@ -75,6 +77,9 @@ function ListOfExercises() {
   const [selectedByDay, setSelectedByDay] = useState(() =>
     location.state?.selectedByDay !== undefined ? location.state.selectedByDay : {}
   );
+
+  const [planTargets, setPlanTargets] = useState(() => location.state?.planTargets || {});
+  const [planMeta, setPlanMeta] = useState(() => location.state?.planMeta || {});
 
   const { exercises: apiExercises, byName, reload: reloadCatalog } = useExerciseCatalog();
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
@@ -103,6 +108,8 @@ function ListOfExercises() {
         const plan = await fetchPlan();
         if (cancelled) return;
         setSelectedByDay(plan ? selectionsFromApiPlan(plan) : {});
+        setPlanTargets(targetsFromApiPlan(plan));
+        if (plan) setPlanMeta({ planName: plan.name, notes: plan.description || "" });
       } catch {
         if (!cancelled) setSelectedByDay({});
       }
@@ -192,8 +199,6 @@ function ListOfExercises() {
     });
   };
 
-  const planMeta = location.state?.planMeta || {};
-
   const openAddModal = () => {
     setCustomName("");
     setBodyPartSelect("legs");
@@ -251,7 +256,7 @@ function ListOfExercises() {
         <button
           type="button"
           className="list-exercises-back"
-          onClick={() => navigate("/plan/new")}
+          onClick={() => navigate(flowSource === "recommend" ? "/plan/recommend" : "/plan/new")}
         >
           GO BACK
         </button>
@@ -271,7 +276,7 @@ function ListOfExercises() {
           className="list-exercises-continue"
           onClick={() =>
             navigate("/doublecheck", {
-              state: { selectedByDay, source: flowSource, planMeta, workoutDays },
+              state: { selectedByDay, planTargets, source: flowSource, planMeta, workoutDays },
             })
           }
         >

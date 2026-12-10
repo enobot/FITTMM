@@ -66,6 +66,9 @@ def serialize_workout_plan(plan: WorkoutPlan) -> schemas.WorkoutPlanReturn:
                     exerciseid=woe.exerciseid,
                     sets=woe.sets,
                     reps=woe.reps,
+                    reps_max=woe.reps_max,
+                    rest_seconds=woe.rest_seconds,
+                    progression=woe.progression,
                     weight=woe.weight,
                     duration=woe.duration,
                     day_of_week=woe.day_of_week,
@@ -134,11 +137,7 @@ async def create_plan(
                     detail=f"{exercise.day_of_week} is not a valid day of the week",
                 )
 
-            woe = WorkoutExercise(
-                workoutid=wo.id,
-                exerciseid=exercise.exerciseid,
-                day_of_week=exercise.day_of_week,
-            )
+            woe = WorkoutExercise(workoutid=wo.id, **exercise.model_dump())
             db.add(woe)
     db.commit()
 
@@ -204,11 +203,7 @@ def update_plan(
                     status_code=400,
                     detail=f"{we_in.day_of_week} is not a valid day of the week",
                 )
-            woe = WorkoutExercise(
-                workoutid=wo.id,
-                exerciseid=we_in.exerciseid,
-                day_of_week=we_in.day_of_week,
-            )
+            woe = WorkoutExercise(workoutid=wo.id, **we_in.model_dump())
             db.add(woe)
 
     db.commit()

@@ -18,6 +18,7 @@ import ListOfExercises from "./components/ListOfExercises";
 import DoubleCheck from "./components/DoubleCheck";
 import DoneCreating from "./components/DoneCreating";
 import RecordWorkout from "./components/RecordWorkout";
+import RecommendWorkout from "./components/RecommendWorkout";
 import { AuthProvider, RequireAuth, useAuth } from "./auth/AuthContext";
 import { recordVisit } from "./api/statsApi";
 
@@ -37,6 +38,7 @@ const router = createBrowserRouter([
   { path: "/volume", element: signedIn(<Volume />) },
   { path: "/recordWorkout", element: signedIn(<RecordWorkout />) },
   { path: "/plan/new", element: signedIn(<CreateAPlan />) },
+  { path: "/plan/recommend", element: signedIn(<RecommendWorkout />) },
   { path: "/listOfExercises", element: signedIn(<ListOfExercises />) },
   { path: "/doublecheck", element: signedIn(<DoubleCheck />) },
   { path: "/doneCreating", element: signedIn(<DoneCreating />) },

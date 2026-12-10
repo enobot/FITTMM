@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "./CreateAPlan.css";
 
 const TOTAL_STEPS = 4;
@@ -149,6 +149,9 @@ function CreateAPlan() {
                   bored!
                 </p>
                 <h2 className="create-a-plan-headline">Let&apos;s create a plan!</h2>
+                <p className="create-a-plan-sub">
+                  Not sure where to start? <Link to="/plan/recommend">Recommend a workout</Link>
+                </p>
                 <p className="create-a-plan-sub">
                   Check the days you want to work out! (Unmarked days will be counted as
                   Rest day)

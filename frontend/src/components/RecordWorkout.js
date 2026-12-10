@@ -11,9 +11,10 @@ import { getScopedItem, removeScopedItem, K } from "../utils/fittmmStorage";
 import { localDateString } from "../api/accountApi";
 import { useExerciseCatalog, nameKey } from "../hooks/useExerciseCatalog";
 import TopNav from "./TopNav";
+import { formatTarget, targetsFromApiPlan } from "../plan/targets";
 import "./RecordWorkout.css";
 
-function ExerciseCard({ exercise, value, onChange, photo }) {
+function ExerciseCard({ exercise, value, onChange, photo, target }) {
   const sets = Array.isArray(value?.sets) ? value.sets : [];
   const rating = typeof value?.rating === "number" ? value.rating : exercise.stars || 0;
   const [hoverRating, setHoverRating] = useState(0);
@@ -69,6 +70,8 @@ function ExerciseCard({ exercise, value, onChange, photo }) {
   return (
     <article className="record-workout-card">
       <h2 className="record-workout-card-name">{exercise.name}</h2>
+      {formatTarget(target) ? <p className="record-workout-target">Target: {formatTarget(target)}</p> : null}
+      {target?.progression ? <p className="record-workout-target-note">{target.progression}</p> : null}
       <div className="record-workout-card-body">
         <div className="record-workout-card-left">
           <div
@@ -219,6 +222,7 @@ function RecordWorkout() {
   const { byName } = useExerciseCatalog();
 
   const [planSelections, setPlanSelections] = useState({});
+  const [planTargets, setPlanTargets] = useState({});
   const [sessions, setSessions] = useState([]);
   const [bootstrapDone, setBootstrapDone] = useState(false);
 
@@ -229,6 +233,7 @@ function RecordWorkout() {
         const [plan, sess] = await Promise.all([fetchPlan(), fetchSessions()]);
         if (cancelled) return;
         setPlanSelections(plan ? selectionsFromApiPlan(plan) : {});
+        setPlanTargets(targetsFromApiPlan(plan));
         setSessions(Array.isArray(sess) ? sess : []);
       } catch {
         if (!cancelled) {
@@ -371,6 +376,7 @@ function RecordWorkout() {
                 key={ex.id}
                 exercise={ex}
                 photo={byName.get(nameKey(ex.name))?.image || null}
+                target={planTargets[selectedDay]?.[ex.name]}
                 value={exerciseEntries[ex.id]}
                 onChange={(next) => updateExerciseEntry(ex.id, next)}
               />

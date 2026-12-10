@@ -12,6 +12,7 @@ FITTMM is a fitness app I made, for the web and Android, for planning a training
 
 - Sign up and log in with Google or email on the website, and with Google on Android
 - Weekly plan builder: pick your days, then pick exercises for each day
+- Recommend a workout (website): choose muscle growth or strength, focus muscles, days and split, get a week with sets, reps, rest and progression plus the research behind it, then swap or edit it before saving
 - Record workouts set by set, in lb or kg
 - Volume page with weekly and daily charts, body parts, and best sets
 - Exercise library with 876 exercises, photos, steps and form tips

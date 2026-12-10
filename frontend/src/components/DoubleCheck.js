@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./DoubleCheck.css";
 import { buildPlanCreatePayload, savePlan } from "../api/workoutApi";
+import TargetFields from "../plan/TargetFields";
 
 const DAYS = [
   "Sunday",
@@ -27,7 +28,10 @@ function DoubleCheck() {
 
   const [saving, setSaving] = useState(false);
 
-  const flowSource = location.state?.source === "weekly-edit" ? "weekly-edit" : "new-plan";
+  const flowSource = ["weekly-edit", "recommend"].includes(location.state?.source)
+    ? location.state.source
+    : "new-plan";
+  const [planTargets, setPlanTargets] = useState(() => location.state?.planTargets || {});
   const planMeta = location.state?.planMeta || {};
 
   useEffect(() => {
@@ -48,10 +52,14 @@ function DoubleCheck() {
     });
   };
 
+  const setTarget = (day, exercise, target) => {
+    setPlanTargets((prev) => ({ ...prev, [day]: { ...prev[day], [exercise]: target } }));
+  };
+
   const commitPlanAndFinish = async () => {
     setSaving(true);
     try {
-      const payload = await buildPlanCreatePayload(selectedByDay, planMeta);
+      const payload = await buildPlanCreatePayload(selectedByDay, planMeta, planTargets);
       await savePlan(payload);
       navigate("/doneCreating");
     } catch (e) {
@@ -67,7 +75,13 @@ function DoubleCheck() {
         <p className="doublecheck-copy">
           Perfect! Let&apos;s double check your plan.
           <br />
-          Does this look right? (Uncheck to remove an exercise)
+          Does this look right? (Uncheck to remove an exercise. Sets, reps and rest are optional.)
+          {flowSource === "recommend" ? (
+            <>
+              <br />
+              Saving replaces your current weekly schedule. Use GO BACK to add exercises.
+            </>
+          ) : null}
         </p>
         <div className="doublecheck-actions">
           <button
@@ -75,7 +89,7 @@ function DoubleCheck() {
             className="doublecheck-btn"
             onClick={() =>
               navigate("/listOfExercises", {
-                state: { selectedByDay, source: flowSource, planMeta, workoutDays: location.state?.workoutDays },
+                state: { selectedByDay, planTargets, source: flowSource, planMeta, workoutDays: location.state?.workoutDays },
               })
             }
           >
@@ -105,14 +119,21 @@ function DoubleCheck() {
                   ) : (
                     <div className="doublecheck-list">
                       {items.map((exercise) => (
-                        <label key={exercise} className="doublecheck-item">
-                          <input
-                            type="checkbox"
-                            checked
-                            onChange={() => removeExerciseFromDay(day, exercise)}
+                        <div key={exercise} className="doublecheck-exercise">
+                          <label className="doublecheck-item">
+                            <input
+                              type="checkbox"
+                              checked
+                              onChange={() => removeExerciseFromDay(day, exercise)}
+                            />
+                            {exercise}
+                          </label>
+                          <TargetFields
+                            name={`${exercise} on ${day}`}
+                            target={planTargets[day]?.[exercise]}
+                            onChange={(next) => setTarget(day, exercise, next)}
                           />
-                          {exercise}
-                        </label>
+                        </div>
                       ))}
                     </div>
                   )}

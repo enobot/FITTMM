@@ -157,6 +157,9 @@ function Homepage() {
                   {hasPlan ? "Edit your plan" : "Build your plan"}
                 </Link>
               )}
+              <Link to="/plan/recommend" className="f-btn f-btn--quiet">
+                Recommend a workout
+              </Link>
               <Link to="/exercises" className="f-btn f-btn--quiet">
                 Browse exercises
               </Link>
