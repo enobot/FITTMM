@@ -112,7 +112,10 @@ class Workout(Base):
 
     plan = relationship("WorkoutPlan", back_populates="workouts")
     workout_exercises = relationship(
-        "WorkoutExercise", back_populates="workout", cascade="all, delete-orphan"
+        "WorkoutExercise",
+        back_populates="workout",
+        cascade="all, delete-orphan",
+        order_by="WorkoutExercise.id",  # the order they were saved in
     )
 
 class Exercise(Base):
