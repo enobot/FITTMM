@@ -61,6 +61,13 @@ class ReviewActivity : AppCompatActivity() {
             notes.setPadding(0, dp(8), 0, dp(8))
             binding.reviewList.addView(notes)
         }
+        if (intent.getBooleanExtra(Nav.REPLACES, false)) {
+            val warning = TextView(this)
+            warning.text = "Saving replaces your current weekly schedule."
+            warning.setTextColor(getColor(R.color.accent))
+            warning.setPadding(0, dp(8), 0, 0)
+            binding.reviewList.addView(warning)
+        }
         for (day in Week.DAYS) {
             if (!plan.days.containsKey(day)) {
                 continue
@@ -90,7 +97,8 @@ class ReviewActivity : AppCompatActivity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = android.view.Gravity.CENTER_VERTICAL
         val label = TextView(this)
-        label.text = name
+        val summary = plan.target(day, name)?.summary().orEmpty()
+        label.text = if (summary.isEmpty()) name else "$name\n$summary"
         label.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         label.setTextColor(getColor(R.color.text))
         val remove = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)

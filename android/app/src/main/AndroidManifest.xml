@@ -57,6 +57,10 @@
             android:name=".ui.plan.ReviewActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.recommend.RecommendActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.plan.DoneActivity"
             android:exported="false" />
         <activity

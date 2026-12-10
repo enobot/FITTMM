@@ -83,7 +83,7 @@ class RecordActivity : AppCompatActivity() {
 
     private fun renderCards() {
         val names = vm.plan?.days?.get(vm.day) ?: emptyList()
-        renderRecordCards(binding.recordCards, names, vm.drafts)
+        renderRecordCards(binding.recordCards, names, vm.drafts) { vm.plan?.target(vm.day, it) }
     }
 
     private fun save() {

@@ -5,6 +5,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import com.fittmm.app.R
+import com.fittmm.app.data.Target
 import com.fittmm.app.ui.dp
 import com.fittmm.app.logic.WeightUnits
 import com.google.android.material.button.MaterialButton
@@ -13,7 +14,8 @@ import com.google.android.material.textfield.TextInputEditText
 fun AppCompatActivity.renderRecordCards(
     container: LinearLayout,
     names: List<String>,
-    drafts: MutableMap<String, RecordDraft>
+    drafts: MutableMap<String, RecordDraft>,
+    targetFor: (String) -> Target?
 ) {
     container.removeAllViews()
     if (names.isEmpty()) {
@@ -24,8 +26,21 @@ fun AppCompatActivity.renderRecordCards(
         return
     }
     for (name in names) {
-        container.addView(recordCard(container, name, drafts.getOrPut(name) { RecordDraft() }))
+        val card = recordCard(container, name, drafts.getOrPut(name) { RecordDraft() })
+        showTarget(card, targetFor(name))
+        container.addView(card)
     }
+}
+
+private fun showTarget(card: android.view.View, target: Target?) {
+    val summary = target?.summary().orEmpty()
+    val lines = listOfNotNull(
+        if (summary.isEmpty()) null else "Target: $summary",
+        target?.progression?.takeIf { it.isNotEmpty() }
+    )
+    val view = card.findViewById<TextView>(R.id.recordTarget)
+    view.text = lines.joinToString("\n")
+    view.visibility = if (lines.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
 }
 
 private fun AppCompatActivity.recordCard(

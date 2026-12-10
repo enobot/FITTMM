@@ -30,6 +30,7 @@ import com.fittmm.app.ui.dp
 import com.fittmm.app.ui.library.ExerciseLibraryActivity
 import com.fittmm.app.ui.plan.ExerciseListActivity
 import com.fittmm.app.ui.plan.PlanActivity
+import com.fittmm.app.ui.recommend.RecommendActivity
 import com.fittmm.app.ui.progress.ProgressActivity
 import com.fittmm.app.ui.record.RecordActivity
 import com.fittmm.app.ui.requireSignedIn
@@ -71,6 +72,9 @@ class HomeActivity : AppCompatActivity() {
         binding.dateText.text = Week.longDate()
         binding.createPlanButton.setOnClickListener {
             startActivity(Intent(this, PlanActivity::class.java))
+        }
+        binding.recommendButton.setOnClickListener {
+            startActivity(Intent(this, RecommendActivity::class.java))
         }
         binding.recordButton.setOnClickListener {
             startActivity(Intent(this, RecordActivity::class.java).putExtra(Nav.DAY, selectedDay))

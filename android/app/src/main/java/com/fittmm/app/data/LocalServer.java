@@ -382,16 +382,18 @@ public final class LocalServer {
             JSONObject workout = stored.getJSONObject(w);
             JSONArray rows = new JSONArray();
             for (JSONObject row : list(workout.getJSONArray("rows"))) {
-                rows.put(new JSONObject()
+                JSONObject out = new JSONObject()
                         .put("id", rowId++)
                         .put("workoutid", w + 1)
                         .put("exerciseid", row.getLong("exerciseid"))
-                        .put("sets", JSONObject.NULL)
-                        .put("reps", JSONObject.NULL)
                         .put("weight", JSONObject.NULL)
                         .put("duration", JSONObject.NULL)
                         .put("day_of_week", row.getInt("day_of_week"))
-                        .put("name", row.getString("name")));
+                        .put("name", row.getString("name"));
+                for (String field : TARGET_FIELDS) {
+                    out.put(field, row.isNull(field) ? JSONObject.NULL : row.get(field));
+                }
+                rows.put(out);
             }
             workouts.put(new JSONObject()
                     .put("id", w + 1)
@@ -428,10 +430,12 @@ public final class LocalServer {
                     throw new Problem(400, row.opt("day_of_week") + " is not a valid day of the week");
                 }
                 // I keep the name too, so the plan still reads right if the library's order ever changes
-                rows.put(new JSONObject()
+                JSONObject stored = new JSONObject()
                         .put("exerciseid", exerciseId)
                         .put("name", exercise.getString("name"))
-                        .put("day_of_week", day));
+                        .put("day_of_week", day);
+                copyTargets(row, stored);
+                rows.put(stored);
             }
             workouts.put(new JSONObject()
                     .put("name", workout.optString("name", ""))
@@ -443,6 +447,35 @@ public final class LocalServer {
                 .put("description", in.getString("description"))
                 .put("workouts", workouts));
         return planOut(account);
+    }
+
+    private static final String[] TARGET_FIELDS = {"sets", "reps", "reps_max", "rest_seconds", "progression"};
+
+    /** The same limits as the server's schema; a missing or null field is left out. */
+    private static void copyTargets(JSONObject from, JSONObject to) throws Problem, JSONException {
+        copyWhole(from, to, "sets", 1, 20);
+        copyWhole(from, to, "reps", 1, 100);
+        copyWhole(from, to, "reps_max", 1, 100);
+        copyWhole(from, to, "rest_seconds", 0, 600);
+        if (!from.isNull("progression")) {
+            Object text = from.get("progression");
+            if (!(text instanceof String) || ((String) text).length() > 250) {
+                throw new Problem(422, "The progression note can be up to 250 characters.");
+            }
+            to.put("progression", text);
+        }
+    }
+
+    private static void copyWhole(JSONObject from, JSONObject to, String key, int min, int max)
+            throws Problem, JSONException {
+        if (from.isNull(key)) {
+            return;
+        }
+        double value = from.optDouble(key, Double.NaN);
+        if (value != Math.rint(value) || value < min || value > max) {
+            throw new Problem(422, key.replace('_', ' ') + " must be a whole number from " + min + " to " + max + ".");
+        }
+        to.put(key, (int) value);
     }
 
     // ---------- Exercises ----------

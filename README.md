@@ -20,7 +20,7 @@ FITTMM is a fitness app I made, for the web and Android, for planning a training
 
 ## Android app
 
-The Android app in `android/` has the same plan builder, workout recording, volume charts, exercise library, plate calculator and settings, plus a home screen with today's session, a progress chart and a Body card for quick weigh-ins.
+The Android app in `android/` has the same plan builder, workout recording, volume charts, exercise library, plate calculator and settings, plus a home screen with today's session, a progress chart and a Body card for quick weigh-ins. "Recommend a workout" suggests a cited weekly plan from the same rules as the website (`logic/Recommender.java` mirrors `frontend/src/plan/recommend.js`).
 
 **Accounts and data stay on the phone.** Sign-in and sign-up use the Google account picked on the phone (Android's Credential Manager). The app keeps only that account's email, to tell accounts apart, and its name. Each account's profile, plan, logged workouts, weigh-ins and custom exercises are saved in a JSON file in the app's private storage (`files/accounts/`). Nothing is sent to the FITTMM API, there's no password, and Android's cloud backup is turned off for the app.
 

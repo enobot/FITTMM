@@ -74,6 +74,14 @@
                     android:text="Create a plan" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/recommendButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Recommend a workout" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/libraryButton"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"

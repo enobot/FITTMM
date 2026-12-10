@@ -30,6 +30,13 @@ public final class WorkoutPlanCodec {
                 daysJson.put(entry.getKey(), array);
             }
             root.put("days", daysJson);
+            JSONObject targetsJson = new JSONObject();
+            for (Map.Entry<String, Target> entry : plan.targets.entrySet()) {
+                JSONObject target = new JSONObject();
+                ApiJson.putTarget(target, entry.getValue());
+                targetsJson.put(entry.getKey(), target);
+            }
+            root.put("targets", targetsJson);
             return root.toString();
         } catch (JSONException exception) {
             return "{}";
@@ -51,6 +58,17 @@ public final class WorkoutPlanCodec {
                 while (keys.hasNext()) {
                     String day = keys.next();
                     plan.days.put(day, namesFrom(daysJson.optJSONArray(day)));
+                }
+            }
+            JSONObject targetsJson = root.optJSONObject("targets");
+            if (targetsJson != null) {
+                Iterator<String> keys = targetsJson.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    JSONObject target = targetsJson.optJSONObject(key);
+                    if (target != null) {
+                        plan.targets.put(key, ApiJson.targetFrom(target));
+                    }
                 }
             }
         } catch (JSONException ignored) {

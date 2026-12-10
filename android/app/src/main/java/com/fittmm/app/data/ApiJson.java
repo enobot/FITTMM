@@ -51,6 +51,7 @@ public final class ApiJson {
                 List<String> names = plan.days.get(Week.DAYS[dayIndex]);
                 if (!names.contains(name)) {
                     names.add(name);
+                    plan.setTarget(Week.DAYS[dayIndex], name, targetFrom(row));
                 }
             }
         }
@@ -65,7 +66,12 @@ public final class ApiJson {
             for (String name : clean.days.get(Week.DAYS[dayIndex])) {
                 Long id = idsByLowerName.get(name.trim().toLowerCase(Locale.US));
                 if (id != null) {
-                    rows.put(new JSONObject().put("exerciseid", id).put("day_of_week", dayIndex));
+                    JSONObject row = new JSONObject().put("exerciseid", id).put("day_of_week", dayIndex);
+                    Target target = clean.target(Week.DAYS[dayIndex], name);
+                    if (target != null) {
+                        putTarget(row, target);
+                    }
+                    rows.put(row);
                 }
             }
         }
@@ -77,6 +83,25 @@ public final class ApiJson {
                 .put("name", truncate(clean.name, 50))
                 .put("description", truncate(clean.description, 250))
                 .put("workouts", new JSONArray().put(weekly));
+    }
+
+    /** Writes the filled-in parts of a target under the API's names. */
+    static void putTarget(JSONObject row, Target target) throws JSONException {
+        row.putOpt("sets", target.sets);
+        row.putOpt("reps", target.reps);
+        row.putOpt("reps_max", target.repsMax);
+        row.putOpt("rest_seconds", target.restSeconds);
+        row.putOpt("progression", target.progression);
+    }
+
+    static Target targetFrom(JSONObject row) {
+        return new Target(wholeNumber(row, "sets"), wholeNumber(row, "reps"), wholeNumber(row, "reps_max"),
+                wholeNumber(row, "rest_seconds"),
+                row.isNull("progression") ? null : row.optString("progression", null));
+    }
+
+    private static Integer wholeNumber(JSONObject row, String key) {
+        return row.isNull(key) ? null : row.optInt(key);
     }
 
     // ---------- Workout sessions ----------
