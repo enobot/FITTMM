@@ -59,17 +59,21 @@ jobs:
           script: python3 demo/android/record_demo.py android/app/build/outputs/apk/debug/app-debug.apk recordings
 
       - name: Put the captioned video together
+        if: always()
         run: |
+          set -o pipefail
+          mkdir -p result
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core python3-pil > /dev/null
-          mkdir -p result
-          /usr/bin/python3 demo/android/compose_video.py recordings result/FITTMM_Android_Demo.mp4
-          cp recordings/problems.txt result/
-          if [ -d recordings/_problems ]; then cp -r recordings/_problems result/; fi
+          /usr/bin/python3 demo/android/compose_video.py recordings result/FITTMM_Android_Demo.mp4 2>&1 | tee result/compose.log
 
-      # The result goes to a throwaway branch so I can fetch it with git, then delete the branch
+      # The result goes to a throwaway branch so I can fetch it with git, then delete the branch.
+      # The raw recordings go along, to see what happened if something went wrong.
       - name: Save the video to the android-demo-output branch
+        if: always()
         run: |
+          cp -r recordings result/
+          find result -size +95M -delete
           cd result
           git init -q -b android-demo-output
           git add .

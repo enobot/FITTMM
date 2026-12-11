@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import traceback
 import xml.etree.ElementTree as ET
@@ -244,22 +245,36 @@ def shot(clip, note, wait=1.6):
 
 
 def record(title, subtitle, steps):
-    """Records the screen while steps() runs, as one captioned part."""
-    name = f"seg{len(segments):02d}.mp4"
-    recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--bit-rate", "8000000",
-                                 "--time-limit", "180", f"/sdcard/{name}"])
+    """Records the screen while steps() runs, as one captioned part. Android stops
+    a recording after three minutes, so a long part is several files in a row."""
+    files, done = [], threading.Event()
+    part = len(segments)
+
+    def keep_recording():
+        while not done.is_set():
+            name = f"seg{part:02d}-{len(files):02d}.mp4"
+            files.append(name)
+            subprocess.run(["adb", "shell", "screenrecord", "--bit-rate", "8000000",
+                            "--time-limit", "180", f"/sdcard/{name}"], capture_output=True)
+
+    recorder = threading.Thread(target=keep_recording)
+    recorder.start()
     pause(1.5)
+    started = time.time()
     try:
         steps()
         pause(1.5)
     finally:
+        done.set()
         shell("pkill", "-INT", "screenrecord", check=False)
-        recorder.wait(timeout=60)
+        recorder.join(timeout=60)
         pause(1)
-        adb("pull", f"/sdcard/{name}", os.path.join(OUT, name), check=False, timeout=240)
-        segments.append({"file": name, "title": title, "subtitle": subtitle})
+        for name in files:
+            adb("pull", f"/sdcard/{name}", os.path.join(OUT, name), check=False, timeout=240)
+        segments.append({"files": files, "title": title, "subtitle": subtitle})
         with open(os.path.join(OUT, "segments.json"), "w", encoding="utf-8") as out:
             json.dump(segments, out, indent=1)
+        print(f"  recorded {time.time() - started:.0f}s in {len(files)} file(s)", flush=True)
 
 
 def save_problem(clip, error):

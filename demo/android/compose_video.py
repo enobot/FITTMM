@@ -74,23 +74,35 @@ def main():
     entries.append((title, 3.0))
 
     for number, segment in enumerate(segments):
-        path = os.path.join(SOURCE, segment["file"])
         folder = os.path.join(work, str(number))
         os.makedirs(folder)
-        subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vsync", "0", "-q:v", "2",
-                        os.path.join(folder, "raw%06d.jpg")], check=True)
-        frames = sorted(os.listdir(folder))
-        times = frame_times(path)
         card = caption_card(segment["title"], segment["subtitle"])
-        # Sample at most 30 a second, and cap every still stretch
-        kept, owed = [], 0.0
-        for index, name in enumerate(frames):
-            last = index + 1 >= len(times)
-            gap = LAST_HOLD if last else min(times[index + 1] - times[index], LONGEST_STILL)
-            owed += gap
-            if owed >= 1 / 30 or last:
-                kept.append((name, owed))
-                owed = 0.0
+        kept, total = [], 0
+        for take, recording in enumerate(segment["files"]):
+            path = os.path.join(SOURCE, recording)
+            # A recording stopped before the screen ever changed has no frames to read
+            if not os.path.exists(path) or os.path.getsize(path) == 0:
+                print(f"{recording}: empty, skipped", flush=True)
+                continue
+            try:
+                times = frame_times(path)
+                subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vsync", "0", "-q:v", "2",
+                                os.path.join(folder, f"raw{take:02d}-%06d.jpg")], check=True)
+            except subprocess.CalledProcessError as error:
+                print(f"{recording}: couldn't be read, skipped ({error.stderr})", flush=True)
+                continue
+            frames = sorted(f for f in os.listdir(folder) if f.startswith(f"raw{take:02d}-"))
+            count = min(len(frames), len(times))
+            total += count
+            # Sample at most 30 a second, and cap every still stretch
+            owed = 0.0
+            for index in range(count):
+                last = index + 1 == count
+                gap = LAST_HOLD if last else min(times[index + 1] - times[index], LONGEST_STILL)
+                owed += gap
+                if owed >= 1 / 30 or last:
+                    kept.append((frames[index], owed))
+                    owed = 0.0
         for index, (name, duration) in enumerate(kept):
             screen = Image.open(os.path.join(folder, name)).convert("RGB")
             width = round(screen.width * PHONE_HEIGHT / screen.height)
@@ -102,7 +114,7 @@ def main():
             out = os.path.join(folder, f"out{index:06d}.jpg")
             canvas.save(out, quality=92)
             entries.append((out, duration))
-        print(f"{segment['title']}: {len(frames)} frames, {sum(d for _, d in kept):.1f}s", flush=True)
+        print(f"{segment['title']}: {total} frames, {sum(d for _, d in kept):.1f}s", flush=True)
 
     playlist = os.path.join(work, "list.txt")
     with open(playlist, "w") as out:
