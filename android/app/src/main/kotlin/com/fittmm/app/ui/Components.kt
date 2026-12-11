@@ -142,3 +142,24 @@ fun Dropdown(
 
 private fun Modifier.describedAs(description: String): Modifier =
     this.then(Modifier.semantics { contentDescription = description })
+
+/** A condensed section heading, like TextAppearance.FITTMM.Section. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
+}
+
+/** Small secondary text, like TextAppearance.FITTMM.Label. */
+@Composable
+fun Label(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+}
+
+/** A line of feedback under a form: green when it worked, red when it didn't. */
+class Note(val text: String, val ok: Boolean)
+
+@Composable
+fun NoteText(note: Note?, modifier: Modifier = Modifier) {
+    if (note == null || note.text.isEmpty()) return
+    Text(note.text, color = if (note.ok) MaterialTheme.fittmm.good else MaterialTheme.colorScheme.error, modifier = modifier)
+}
