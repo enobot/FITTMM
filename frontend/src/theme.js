@@ -77,6 +77,8 @@ function publish() {
     appliedNames.forEach((name) => root.style.removeProperty(name));
     Object.entries(tokens).forEach(([name, value]) => root.style.setProperty(name, value));
     appliedNames = Object.keys(tokens);
+    if (palette) root.dataset.palette = "custom";
+    else delete root.dataset.palette;
 
     snapshot = {
         theme,

@@ -280,3 +280,9 @@
 .plate-calculator--dark .plate-calculator-too-strong {
   color: #ef5350;
 }
+
+/* These grays sit straight on the panel, which a custom palette recolors */
+:root[data-palette] .plate-calculator-total,
+:root[data-palette] .plate-calculator-total-bar {
+  color: var(--ink-soft);
+}

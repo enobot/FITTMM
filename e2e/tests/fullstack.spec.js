@@ -179,6 +179,52 @@ test("the site owner sees how many browsers opened the website", async ({ page }
     await expect(website.getByRole("cell").last()).toHaveText(/^[1-9]/);
 });
 
+test("a saved palette follows the account to a second browser", async ({ page, browser, request }) => {
+    const user = { email: `pal.${runId}@example.com`, password: "Squat2026x" };
+    await page.goto("signup");
+    await page.getByPlaceholder("First Name").fill("Pat");
+    await page.getByPlaceholder("Last Name").fill("Lee");
+    await page.getByPlaceholder("Birthday").fill("1999-04-12");
+    await page.getByPlaceholder("Email").fill(user.email);
+    await page.getByPlaceholder("Password", { exact: true }).fill(user.password);
+    await page.getByPlaceholder("Re-enter password").fill(user.password);
+    await page.getByRole("button", { name: "Sign up" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/verify-email$/);
+    await verifyEmailThroughEmulator(request, user.email);
+    await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+
+    // Make a palette from one color, apply it and wait for the API to take it
+    await page.goto("settings/appearance");
+    await page.getByRole("button", { name: "New palette" }).click();
+    await page.getByLabel("Palette name").fill("Morning run");
+    await page.getByLabel("Starting color").fill("#d7263d");
+    await page.getByRole("button", { name: "Generate from one color" }).click();
+    const synced = page.waitForResponse((response) => {
+        const sent = response.request();
+        return sent.method() === "PUT" && response.url().endsWith("/appearance") && response.ok() &&
+            sent.postDataJSON().document.activePaletteId !== "fittmm-default";
+    });
+    await page.getByRole("button", { name: "Save palette" }).click();
+    await page.getByRole("button", { name: "Apply Morning run" }).click();
+    await synced;
+    const color = () => document.documentElement.style.getPropertyValue("--action");
+    const chosen = await page.evaluate(color);
+    expect(chosen).toMatch(/^#[0-9A-F]{6}$/);
+
+    // A second browser starts with nothing saved, so the look can only come from the account
+    const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+    const second = await context.newPage();
+    await second.goto("");
+    await second.getByPlaceholder("Email").fill(user.email);
+    await second.getByPlaceholder("Password").fill(user.password);
+    await second.getByRole("button", { name: "Log in" }).click();
+    await expect(second).toHaveURL(/\/FITMM\/homepage$/);
+    await expect.poll(() => second.evaluate(color)).toBe(chosen);
+    await context.close();
+});
+
 test("an unknown address shows the page-not-found screen", async ({ page }) => {
     await page.goto("this-page-does-not-exist");
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();

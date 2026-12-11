@@ -125,3 +125,14 @@ test("tokens.css defines every variable a palette can set", () => {
         expect(css).toContain(`${name}:`);
     }
 });
+
+// Some older styles hard-code grays, and I only override those for a custom palette
+test("the page is marked while a custom palette is on", () => {
+    initTheme();
+    setUser(7);
+    expect(root).not.toHaveAttribute("data-palette");
+    useCustomPalette();
+    expect(root).toHaveAttribute("data-palette", "custom");
+    setUser(null);
+    expect(root).not.toHaveAttribute("data-palette");
+});

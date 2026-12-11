@@ -16,7 +16,8 @@ FITTMM is a fitness app I made, for the web and Android, for planning a training
 - Record workouts set by set, in lb or kg
 - Volume page with weekly and daily charts, body parts, and best sets
 - Exercise library with 876 exercises, photos, steps and form tips
-- Settings for profile, weight history, BMI, password and light/dark theme
+- Settings for profile, weight history, BMI, password and appearance
+- Appearance (website): System, Light or Dark, and your own color palettes, built by hand or from one color, with a live preview and contrast checks. Saved to your account
 
 ## Android app
 
@@ -46,6 +47,15 @@ Both apps tell the API when they're opened, so I can see how many people use eac
 - **How long:** visits older than 400 days are deleted when the API starts (`VISIT_RETENTION_DAYS`). Deleting an account keeps its visits but unlinks them.
 - **Opting out:** the website sends nothing when the browser has Global Privacy Control or Do Not Track turned on.
 - **Limits:** it counts browsers and phones, not people, so clearing site data or switching browsers counts as a new visitor. Anyone can call the visit endpoint, so the numbers could be inflated on purpose.
+
+## Appearance and palettes
+
+**Settings → Appearance** on the website. A palette is six colors (primary, secondary, accent, background, surface, text) for light and for dark; the rest of the page colors are worked out from them. Success, warning, error, plate and progress chart colors never change.
+
+- The browser keeps a copy for each account, so the look applies before the page draws and changes made offline are sent later. Signing out goes back to the default look.
+- The API stores one JSON document per account in the `user_appearance` table (`GET` and `PUT /appearance`), with a revision number. When two devices save, the website merges them. If both edited the same palette, the newer edit wins and the page says which one was replaced.
+- **Limits:** 20 saved palettes (the server accepts 40 after a merge), names up to 40 characters, colors as `#RRGGBB`, 64 KB per account.
+- **Not yet:** themes from a photo, export and import, Android and iOS.
 
 ## Built with
 
