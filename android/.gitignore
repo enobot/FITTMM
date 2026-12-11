@@ -9,4 +9,6 @@ app/google-services.json.off
 *.p12
 *.jks
 *.keystore
+# The shared debug key, so every computer gets the same sign-in fingerprint
+!app/fittmm-debug.keystore
 .DS_Store

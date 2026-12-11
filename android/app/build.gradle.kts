@@ -42,6 +42,15 @@ android {
     }
 
     signingConfigs {
+        // One debug key shared through the repo (fittmm-debug.keystore, the standard debug
+        // password), so every computer builds with the same fingerprint and Google sign-in
+        // works for anyone. It is not the release key.
+        getByName("debug") {
+            storeFile = file("fittmm-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
