@@ -25,3 +25,8 @@ android/app/google-services.json
 .idea/
 .vscode/
 .DS_Store
+
+# iPhone app: build output and the generated Xcode project
+ios/**/.build/
+ios/**/.swiftpm/
+ios/*.xcodeproj/

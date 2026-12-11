@@ -1,0 +1,28 @@
+name: iOS
+
+on:
+  push:
+    branches: [ios-app]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          cd ios/FittmmCore
+          swift test 2>&1 | tee "$RUNNER_TEMP/core.log"
+      - name: Report failures
+        if: failure()
+        run: |
+          # Annotations can be read without signing in, so the errors show up there
+          text=$(grep -E "error:|failed|warning: unre" "$RUNNER_TEMP/core.log" | sed "s|$GITHUB_WORKSPACE/||" | head -60)
+          text="${text//'%'/'%25'}"
+          echo "::error title=Core tests::${text//$'\n'/'%0A'}"
