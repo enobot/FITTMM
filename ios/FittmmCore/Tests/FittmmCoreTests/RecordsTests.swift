@@ -160,6 +160,51 @@ final class RecordsTests: XCTestCase {
         XCTAssertEqual(data.plan, saved)
     }
 
+    // Android's PlanRepository creates any quick pick the library doesn't have before saving
+    func testSavingAPlanAddsQuickPicksAsYourOwnExercises() throws {
+        var data = account()
+        var draft = PlanDraft()
+        draft.days[1] = ["Squats", "Barbell Curl"]
+        draft.days[3] = ["squats"]
+        try data.savePlanAddingNew(draft, in: library)
+
+        let saved = try XCTUnwrap(data.plan)
+        XCTAssertEqual(saved.exercises(on: 1).map(\.name), ["Squats", "Barbell Curl"])
+        XCTAssertEqual(saved.exercises(on: 3).map(\.name), ["Squats"])
+        XCTAssertEqual(data.customExercises.map(\.name), ["Squats"])
+
+        try data.savePlanAddingNew(draft, in: library)
+        XCTAssertEqual(data.customExercises.count, 1)
+    }
+
+    func testARefusedPlanAddsNoExercises() {
+        var data = account()
+        var draft = PlanDraft()
+        draft.days[1] = ["Squats"]
+        draft.setTarget(Target(sets: 21), day: 1, exercise: "Squats")
+        assertRefused("sets must be a whole number from 1 to 20.") {
+            try data.savePlanAddingNew(draft, in: library)
+        }
+        XCTAssertTrue(data.customExercises.isEmpty)
+        XCTAssertNil(data.plan)
+    }
+
+    // The same quick picks and body parts as Android's Catalog
+    func testCatalogQuickPicksComeFirstWithoutRepeats() throws {
+        var data = account()
+        try data.createExercise(name: "Squats", in: library)
+        try data.createExercise(name: "Zercher Carry", in: library)
+        let catalog = Catalog.planChoices(data, in: library)
+        XCTAssertEqual(Array(catalog.prefix(3).map(\.name)), ["Squats", "Deadlifts", "Romanian Deadlift"])
+        XCTAssertEqual(catalog[0].bodyPart, "legs")
+        XCTAssertFalse(catalog[0].imagePaths.isEmpty)
+        XCTAssertEqual(catalog[10].name, "Zercher Carry")
+        XCTAssertEqual(Set(catalog.map { $0.name.lowercased() }).count, catalog.count)
+        XCTAssertEqual(Catalog.label("bicep"), "Biceps")
+        XCTAssertEqual(Catalog.label("legs"), "Legs")
+        XCTAssertEqual(Catalog.label(nil), "")
+    }
+
     func testSessionsAreDatedWhenSavedAndNewestFirst() throws {
         var data = account()
         try data.addSession(day: "Monday", exercises: [lifted("Barbell Squat", 3, 5, 200)],
