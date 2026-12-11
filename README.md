@@ -50,7 +50,7 @@ Both apps tell the API when they're opened, so I can see how many people use eac
 
 ## Appearance and palettes
 
-**Settings → Appearance** on the website. A palette is six colors (primary, secondary, accent, background, surface, text) for light and for dark; the rest of the page colors are worked out from them. Success, warning, error, plate and progress chart colors never change.
+**Settings → Appearance** on the website. Pick the default FITTMM look, one of five presets (Forest, Ember, Plum, Lagoon, Graphite) or your own palette. A palette is six colors (primary, secondary, accent, background, surface, text) for light and for dark; the rest of the page colors are worked out from them. Success, warning, error, plate and progress chart colors never change.
 
 - The browser keeps a copy for each account, so the look applies before the page draws and changes made offline are sent later. Signing out goes back to the default look.
 - The API stores one JSON document per account in the `user_appearance` table (`GET` and `PUT /appearance`), with a revision number. When two devices save, the website merges them. If both edited the same palette, the newer edit wins and the page says which one was replaced.
