@@ -1,6 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field, field_validator
 from datetime import date, datetime, timedelta
-from typing import Optional, Any
+from typing import Annotated, Any, Literal, Optional
 
 def check_weigh_in_date(v: Optional[date]) -> Optional[date]:
     """The server runs on UTC, so a user east of UTC can already be on
@@ -326,3 +326,61 @@ class UserProgressReturn(BaseModel):
     date_end: date
 
     model_config = {"from_attributes": True}
+
+# ----- Appearance: version 1 of the saved theme format -----
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+PaletteId = Annotated[str, Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")]
+ActivePaletteId = Annotated[str, Field(
+    max_length=60,
+    pattern=r"^(fittmm-default|preset-[a-z][a-z-]*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+)]
+
+
+class StrictModel(BaseModel):
+    # Anything I don't know about is refused instead of being stored
+    model_config = {"extra": "forbid"}
+
+
+class ColorSet(StrictModel):
+    primary: HexColor
+    secondary: HexColor
+    accent: HexColor
+    background: HexColor
+    surface: HexColor
+    text: HexColor
+
+
+class Palette(StrictModel):
+    id: PaletteId
+    name: str = Field(min_length=1, max_length=40)
+    light: ColorSet
+    dark: ColorSet
+    generated: Optional[Literal["light", "dark"]]
+    updatedAt: AwareDatetime
+
+    @field_validator("name")
+    @classmethod
+    def name_is_not_blank(cls, v):
+        if not v.strip():
+            raise ValueError("Give your palette a name")
+        return v
+
+
+class DeletedPalette(StrictModel):
+    id: PaletteId
+    deletedAt: AwareDatetime
+
+
+class AppearanceDocument(StrictModel):
+    schemaVersion: Literal[1]
+    mode: Literal["system", "light", "dark"]
+    activePaletteId: ActivePaletteId
+    settingsUpdatedAt: AwareDatetime
+    palettes: list[Palette] = Field(max_length=40)
+    deletedPalettes: list[DeletedPalette] = Field(max_length=100)
+    resetAt: Optional[AwareDatetime] = None
+
+
+class AppearanceSave(StrictModel):
+    baseRevision: int = Field(ge=0)
+    document: AppearanceDocument

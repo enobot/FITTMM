@@ -78,6 +78,18 @@ class User(Base):
     )
 
 
+# One appearance document per account. I keep the whole thing as JSON because the
+# website, export and the Android app all use the same format.
+class UserAppearance(Base):
+    __tablename__ = "user_appearance"
+    userid = Column(ForeignKey("users.id"), primary_key=True)
+    revision = Column(Integer, nullable=False)      # goes up on every save
+    document = Column(JSON, nullable=False)
+    updated_at = Column(
+        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
 # Body weight history, newest last. users.weight mirrors the latest entry.
 class WeightEntry(Base):
     __tablename__ = "weight_entries"

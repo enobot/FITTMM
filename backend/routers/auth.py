@@ -12,7 +12,9 @@ from core.database import (
     Exercise,
     WeightEntry,
     Visit,
+    UserAppearance,
 )
+from routers.appearance import reset_appearance
 from core.security import create_access_token, get_current_user
 
 router = APIRouter()
@@ -85,6 +87,7 @@ def wipe_user_data(
     weight history, and profile fields other than email, sign-in and name.
     """
     _delete_training_data(db, current_user.id)
+    reset_appearance(db, current_user.id)
 
     current_user.gender = None
     current_user.weight = None
@@ -108,6 +111,9 @@ def delete_account(
     # Visit counts stay, but no longer point at the deleted account
     db.query(Visit).filter(Visit.userid == current_user.id).update(
         {Visit.userid: None}, synchronize_session=False
+    )
+    db.query(UserAppearance).filter(UserAppearance.userid == current_user.id).delete(
+        synchronize_session=False
     )
     db.delete(current_user)
     db.commit()
