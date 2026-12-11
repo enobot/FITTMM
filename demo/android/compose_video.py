@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 SOURCE, OUT = sys.argv[1], sys.argv[2]
 SIZE = (1920, 1080)
@@ -63,6 +63,12 @@ def frame_times(path):
     return [float(line.strip().strip(",")) for line in out.stdout.split() if line.strip(",")]
 
 
+def changed(before, after):
+    """Whether more than a cursor's worth of pixels differ."""
+    difference = ImageChops.difference(before, after).point(lambda v: 255 if v > 40 else 0)
+    return difference.histogram()[255] > 30
+
+
 def main():
     with open(os.path.join(SOURCE, "segments.json"), encoding="utf-8") as listing:
         segments = json.load(listing)
@@ -77,7 +83,7 @@ def main():
         folder = os.path.join(work, str(number))
         os.makedirs(folder)
         card = caption_card(segment["title"], segment["subtitle"])
-        kept, total = [], 0
+        kept, shots, total = [], [], 0
         for take, recording in enumerate(segment["files"]):
             path = os.path.join(SOURCE, recording)
             # A recording stopped before the screen ever changed has no frames to read
@@ -94,26 +100,23 @@ def main():
             frames = sorted(f for f in os.listdir(folder) if f.startswith(f"raw{take:02d}-"))
             count = min(len(frames), len(times))
             total += count
-            # Sample at most 30 a second, and cap every still stretch
-            owed = 0.0
             for index in range(count):
-                last = index + 1 == count
-                gap = LAST_HOLD if last else min(times[index + 1] - times[index], LONGEST_STILL)
-                owed += gap
-                if owed >= 1 / 30 or last:
-                    kept.append((frames[index], owed))
-                    owed = 0.0
-        for index, (name, duration) in enumerate(kept):
-            screen = Image.open(os.path.join(folder, name)).convert("RGB")
-            width = round(screen.width * PHONE_HEIGHT / screen.height)
-            canvas = card.copy()
-            left, top = 340, (SIZE[1] - PHONE_HEIGHT) // 2
-            ImageDraw.Draw(canvas).rounded_rectangle(
-                [left - 12, top - 12, left + width + 12, top + PHONE_HEIGHT + 12], radius=36, fill=(20, 20, 22))
-            canvas.paste(screen.resize((width, PHONE_HEIGHT), Image.LANCZOS), (left, top))
-            out = os.path.join(folder, f"out{index:06d}.jpg")
-            canvas.save(out, quality=92)
-            entries.append((out, duration))
+                gap = LAST_HOLD if index + 1 == count else times[index + 1] - times[index]
+                shots.append((frames[index], gap))
+        # A blinking text cursor redraws the screen twice a second, so frames that
+        # barely differ count as one still moment, and every still moment is capped
+        owed, first, still = 0.0, None, 0.0
+        for index, (name, gap) in enumerate(shots):
+            thumb = Image.open(os.path.join(folder, name)).convert("L").resize((270, 600), Image.BILINEAR)
+            if first is None or changed(first, thumb):
+                first, still = thumb, 0.0
+            gap = max(0.0, min(gap, LONGEST_STILL - still))
+            still += gap
+            owed += gap
+            # Sample at most 30 a second
+            if owed >= 1 / 30 or index + 1 == len(shots):
+                kept.append((name, max(owed, 1 / 30)))
+                owed = 0.0
         if not kept:
             sys.exit(f"Nothing usable was recorded for: {segment['title']}")
         print(f"{segment['title']}: {total} frames, {sum(d for _, d in kept):.1f}s", flush=True)

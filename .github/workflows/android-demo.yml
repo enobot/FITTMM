@@ -1,30 +1,79 @@
+# Records the Android demo video. The app keeps accounts and data on the phone,
+# so no server is needed: a debug build with no google-services.json signs in to
+# a local test account. A script taps through the app on an Android emulator
+# while the screen is recorded, then the recordings are captioned into one MP4.
 name: Android demo
 
 on:
   push:
     branches: ["android-demo"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  compose:
+  record:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
+      # The emulator needs about 7 GB for its data partition, and the runner's
+      # disk was too full on the first try, so I clear out toolchains this job
+      # never uses (.NET, Haskell, CodeQL, Boost, Swift)
+      - name: Make room for the Android emulator
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /usr/share/swift
+          df -h /
+
       - uses: actions/checkout@v7
-      - name: Rebuild the video from the saved recordings
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the debug app
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Let the Android emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Tap through the app and record the screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 3G
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: python3 demo/android/record_demo.py android/app/build/outputs/apk/debug/app-debug.apk recordings
+
+      - name: Put the captioned video together
+        if: always()
         run: |
           set -o pipefail
-          git fetch -q --depth 1 origin android-demo-output
-          git archive FETCH_HEAD recordings | tar x
-          mkdir result
+          mkdir -p result
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core python3-pil > /dev/null
           /usr/bin/python3 demo/android/compose_video.py recordings result/FITTMM_Android_Demo.mp4 2>&1 | tee result/compose.log
-      - name: Save the video
+
+      # The result goes to a throwaway branch so I can fetch it with git, then delete the branch.
+      # The raw recordings go along, to see what happened if something went wrong.
+      - name: Save the video to the android-demo-output branch
         if: always()
         run: |
           cp -r recordings result/
+          find result -size +95M -delete
           cd result
           git init -q -b android-demo-output
           git add .
