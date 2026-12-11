@@ -1,7 +1,7 @@
-# Records the Android demo. The API, MySQL and the Firebase Auth emulator run
-# here the same way as the website's end-to-end test, a demo account gets a few
-# past workouts and weigh-ins, and a script taps through the app on an Android
-# emulator, saving a screenshot after each step. I add the captions afterwards.
+# Records the Android demo video. The app keeps accounts and data on the phone,
+# so no server is needed: a debug build with no google-services.json signs in to
+# a local test account. A script taps through the app on an Android emulator
+# while the screen is recorded, then the recordings are captioned into one MP4.
 name: Android demo
 
 on:
@@ -10,27 +10,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_DATABASE: fitness_app
-          MYSQL_USER: fitness_user
-          MYSQL_PASSWORD: demo-only-password
-          MYSQL_ROOT_PASSWORD: demo-only-root-password
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -pdemo-only-root-password"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=30
     steps:
       # The emulator needs about 7 GB for its data partition, and the runner's
       # disk was too full on the first try, so I clear out toolchains this job
@@ -51,48 +36,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Start the Firebase Auth emulator
-        run: |
-          npx -y firebase-tools@15.38.1 emulators:start --only auth --project demo-fittmm > emulator.log 2>&1 &
-          for i in $(seq 1 60); do
-            curl -sf http://127.0.0.1:9099/ > /dev/null && echo "Auth emulator is up" && exit 0
-            sleep 2
-          done
-          cat emulator.log
-          exit 1
-
-      - name: Build the API image
-        run: docker build -t fittmm-api backend
-
-      - name: Start the API against MySQL
-        run: |
-          docker run -d --name fittmm-api --network host \
-            -e DATABASE_URL="mysql+mysqlconnector://fitness_user:demo-only-password@127.0.0.1:3306/fitness_app" \
-            -e SECRET_KEY="demo-only-secret" \
-            -e FIREBASE_PROJECT_ID="demo-fittmm" \
-            -e FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099" \
-            -e ENABLE_LEGACY_PASSWORD_AUTH="false" \
-            -e SEED_DEMO_USER="false" \
-            -e PORT="8000" \
-            fittmm-api
-          for i in $(seq 1 60); do
-            curl -sf http://127.0.0.1:8000/health && echo " API is up" && exit 0
-            sleep 2
-          done
-          docker logs fittmm-api
-          exit 1
-
-      - name: Set up the demo account
-        run: python3 demo/android/seed_demo.py
-
       - name: Build the debug app
         working-directory: android
-        # The debug build signs in against the Auth emulator and calls the API at 10.0.2.2:8000,
-        # which is this machine as seen from the Android emulator
         run: ./gradlew --no-daemon assembleDebug
 
       - name: Let the Android emulator use hardware acceleration
@@ -101,26 +46,32 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Tap through the app and take screenshots
+      - name: Tap through the app and record the screen
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          # A few screenshots don't need the default 6 GB data partition
           disk-size: 3G
-          disable-animations: true
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
-          script: python3 demo/android/record_demo.py android/app/build/outputs/apk/debug/app-debug.apk demo-frames
+          script: python3 demo/android/record_demo.py android/app/build/outputs/apk/debug/app-debug.apk recordings
 
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: android-demo-frames
-          path: demo-frames/
-          if-no-files-found: ignore
+      - name: Put the captioned video together
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core python3-pil > /dev/null
+          mkdir -p result
+          /usr/bin/python3 demo/android/compose_video.py recordings result/FITTMM_Android_Demo.mp4
+          cp recordings/problems.txt result/
+          if [ -d recordings/_problems ]; then cp -r recordings/_problems result/; fi
 
-      - name: API logs
-        if: always()
-        run: docker logs fittmm-api 2>&1 | tail -80
+      # The result goes to a throwaway branch so I can fetch it with git, then delete the branch
+      - name: Save the video to the android-demo-output branch
+        run: |
+          cd result
+          git init -q -b android-demo-output
+          git add .
+          git -c user.name="Tracy Tran" -c user.email="61801256+enobot@users.noreply.github.com" commit -qm "Android demo recording"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-demo-output

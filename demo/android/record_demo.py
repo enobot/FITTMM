@@ -1,24 +1,23 @@
 """
-Taps through the FITTMM Android app on an emulator and saves a screenshot
-after each step, for the demo video. Each part of the demo gets its own
-folder of numbered frames plus notes.txt saying what every frame shows, so
-I can line the captions up afterwards. If a step fails, I save the screen
-and what was on it, then carry on with the next part.
+Taps through the FITTMM Android app on an emulator while recording the
+screen, for the demo video. Each part is its own screen recording with a
+caption, which compose_video.py puts together. If a step fails, I save the
+screen and what was on it, then carry on with the next part.
 
 Usage: python3 record_demo.py <app-debug.apk> <output folder>
 """
+import json
 import os
 import subprocess
 import sys
 import time
 import traceback
 import xml.etree.ElementTree as ET
-from datetime import date
+from datetime import date, datetime, timedelta
 
 APP = "com.fittmm.app"
-EMAIL = "alex@example.com"
-PASSWORD = "DemoPass123"
-BENCH = "Barbell Bench Press - Medium Grip"
+# The account debug builds sign in to when they have no Google client ID
+EMAIL = "test-account@example.com"
 DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
 APK = sys.argv[1]
@@ -233,22 +232,34 @@ def fill(field, value):
         type_text(str(value))
 
 
-# ---------- screenshots ----------
+# ---------- recording ----------
 
-counters = {}
+segments = []
 
 
-def shot(clip, note, wait=0.8):
+def shot(clip, note, wait=1.6):
+    """Holds still long enough for the recording to show this step."""
     pause(wait)
-    folder = os.path.join(OUT, clip)
-    os.makedirs(folder, exist_ok=True)
-    number = counters.get(clip, 0)
-    counters[clip] = number + 1
-    with open(os.path.join(folder, f"{number:03d}.png"), "wb") as image:
-        image.write(adb("exec-out", "screencap", "-p"))
-    with open(os.path.join(folder, "notes.txt"), "a", encoding="utf-8") as notes:
-        notes.write(f"{number:03d}  {note}\n")
-    print(f"  {clip}/{number:03d}  {note}", flush=True)
+    print(f"  {clip}  {note}", flush=True)
+
+
+def record(title, subtitle, steps):
+    """Records the screen while steps() runs, as one captioned part."""
+    name = f"seg{len(segments):02d}.mp4"
+    recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--bit-rate", "8000000",
+                                 "--time-limit", "180", f"/sdcard/{name}"])
+    pause(1.5)
+    try:
+        steps()
+        pause(1.5)
+    finally:
+        shell("pkill", "-INT", "screenrecord", check=False)
+        recorder.wait(timeout=60)
+        pause(1)
+        adb("pull", f"/sdcard/{name}", os.path.join(OUT, name), check=False, timeout=240)
+        segments.append({"file": name, "title": title, "subtitle": subtitle})
+        with open(os.path.join(OUT, "segments.json"), "w", encoding="utf-8") as out:
+            json.dump(segments, out, indent=1)
 
 
 def save_problem(clip, error):
@@ -280,7 +291,142 @@ def open_home():
 
 today = date.today()
 TODAY = today.strftime("%A")
-PLAN_DAYS = [DAYS[(DAYS.index(TODAY) + step) % 7] for step in (0, 2, 4)]
+
+
+def sign_up():
+    clip = "signup"
+    wait_for(id="signupLink")
+    shot(clip, "Log in screen", wait=2)
+    tap(wait_for(id="signupLink"), 2)
+    fill(wait_for(id="firstNameInput"), "Alex")
+    fill(wait_for(id="lastNameInput"), "Carter")
+    hide_keyboard()
+    tap_on(id="birthdayButton", wait=1.5)
+    tap(wait_for(text="OK"), 1.5)
+    fill(scroll_to(id="weightInput"), "154")
+    hide_keyboard()
+    fill(scroll_to(id="heightInput"), "68")
+    hide_keyboard()
+    shot(clip, "Filled in")
+    tap_on(id="signupButton", wait=3)
+    wait_for(id="greetingText", timeout=60)
+    shot(clip, "Home with no plan yet", wait=2.5)
+
+
+def recommend():
+    clip = "recommend"
+    tap_on(id="recommendButton", wait=2)
+    wait_for(id="suggestButton" if find(id="suggestButton") else "goalBar")
+    shot(clip, "Goal, focus muscles, split and days", wait=2)
+    tap_on(text="Chest", wait=1)
+    tap_on(text="Glutes", wait=1)
+    tap_on(id="suggestButton", wait=2.5)
+    for _ in range(3):
+        scroll_up(0.3)
+        shot(clip, "Why this plan fits")
+
+
+def adjust_and_save():
+    clip = "save"
+    # Put one session on today so there's something to record next
+    picker = None
+    for _ in range(12):
+        picker = find(cls="Spinner", contains="Weekday for")
+        if picker and on_screen(picker):
+            break
+        scroll_up(0.2)
+    shot(clip, "The first session")
+    if picker and not find(text=TODAY, below=picker.top - 10, above=picker.bottom + 10):
+        tap(picker, 1.2)
+        option = find(text=TODAY)
+        for _ in range(4):
+            if option:
+                break
+            scroll_up(0.2)
+            option = find(text=TODAY)
+        tap(option, 1.8)
+        shot(clip, f"Moved to {TODAY}")
+    for _ in range(14):
+        node = find(text="Review and save") or find(text="REVIEW AND SAVE")
+        if node and on_screen(node):
+            break
+        swipe(int(HEIGHT * 0.75), int(HEIGHT * 0.30), 600)
+    tap(wait_for(contains="Review and save"), 2.5)
+    wait_for(id="saveButton")
+    shot(clip, "Review the week", wait=2)
+    scroll_up(0.4)
+    tap(wait_for(id="saveButton"), 2)
+    confirm = find(text="Replace") or find(text="REPLACE")
+    if confirm:
+        tap(confirm, 2)
+    wait_for(id="homeButton", timeout=30)
+    shot(clip, "Plan saved")
+    tap(wait_for(id="homeButton"), 2)
+    wait_for(id="greetingText")
+    shot(clip, "Home with the plan", wait=2.5)
+
+
+def record_workout():
+    clip = "record"
+    to_top()
+    tap_on(id="recordButton", wait=2)
+    wait_for(id="recordName")
+    shot(clip, "A card for each planned exercise", wait=2)
+    names = [n.text for n in find_all(id="recordName")][:1]
+    done = []
+    for sets, reps, weight, stars in ((3, 8, 135, 4), (3, 10, 95, 5), (3, 10, 60, 4)):
+        for _ in range(5):
+            fresh = [n.text for n in find_all(id="recordName") if n.text not in done]
+            if fresh:
+                break
+            scroll_up(0.2)
+        if not fresh:
+            break
+        name = fresh[0]
+        done.append(name)
+        record_card(clip, name, sets, reps, weight, stars)
+    tap(wait_for(id="saveButton"), 2)
+    wait_for(id="greetingText", timeout=30)
+    to_top()
+    shot(clip, "Today's session with the day total", wait=3)
+    scroll_up(0.25)
+    shot(clip, "Scrolled")
+
+
+def seed_history():
+    """A few weeks of earlier workouts and weigh-ins, added off camera so the charts have a history."""
+    shell("am", "force-stop", APP)
+    folder = "files/accounts"
+    name = shell("run-as", APP, "ls", folder).split()[0]
+    account = json.loads(adb("exec-out", "run-as", APP, "cat", f"{folder}/{name}").decode())
+    # The lifts that were just recorded, so each progress line has earlier points
+    latest = account["sessions"][-1]["payload"]["exercises"]
+    for index, ago in enumerate((27, 23, 20, 16, 13, 9, 6, 2)):
+        day = today - timedelta(days=ago)
+        stamp = f"{day.isoformat()}T17:00:00.000Z"
+        exercises, total = [], 0
+        for lift in latest:
+            first = lift["sets"][0]
+            weight = max(5, round(first["weightLbs"] * (0.80 + 0.025 * index) / 5) * 5)
+            sets = [{"set": n + 1, "reps": first["reps"], "weight": weight, "weightLbs": weight}
+                    for n in range(len(lift["sets"]))]
+            volume = first["reps"] * weight * len(sets)
+            total += volume
+            exercises.append({"name": lift["name"], "rating": 4, "sets": sets, "totalVolume": volume})
+        account["sessions"].append({"id": account["next_session_id"], "logged_at": stamp, "payload": {
+            "day": day.strftime("%A"), "date": stamp, "local_date": day.isoformat(),
+            "exercises": exercises, "totalVolume": total}})
+        account["next_session_id"] += 1
+        account["weights"].append({"id": account["next_weight_id"], "weight": round(157.5 - 0.45 * index, 1),
+                                   "recorded_on": day.isoformat()})
+        account["next_weight_id"] += 1
+    local = os.path.join(OUT, "account.json")
+    with open(local, "w", encoding="utf-8") as out:
+        json.dump(account, out)
+    adb("push", local, "/data/local/tmp/account.json")
+    shell("run-as", APP, "cp", "/data/local/tmp/account.json", f"{folder}/{name}")
+    os.remove(local)
+    open_home()
 
 
 def setup():
@@ -298,80 +444,12 @@ def setup():
                   ["command", "network", "-e", "wifi", "show", "-e", "level", "4"],
                   ["command", "notifications", "-e", "visible", "false"]):
         shell("am", "broadcast", "-a", "com.android.systemui.demo", "-e", *extra, check=False)
-
-    # Typing goes straight to the app, so I turn the on-screen keyboard off to keep it out of the shots
+    # Typing goes straight to the app, so I turn the on-screen keyboard off to keep it out of the video
     for ime in shell("ime", "list", "-s", check=False).split():
         shell("ime", "disable", ime, check=False)
-
     shell("am", "start", "-W", "-n", f"{APP}/.ui.auth.LoginActivity")
-    fill(wait_for(id="emailInput", timeout=60), EMAIL)
-    fill(wait_for(id="passwordInput"), PASSWORD)
-    hide_keyboard()
-    tap(wait_for(id="loginButton"))
-    wait_for(id="greetingText", timeout=60)
+    wait_for(id="signupLink", timeout=90)
     pause(4)
-
-
-def demo_home():
-    wait_for(contains="No plan yet", timeout=30)
-    shot("01-home", "Home with no plan yet", wait=2)
-
-
-def demo_plan():
-    clip = "02-plan"
-    tap(wait_for(id="createPlanButton"))
-    wait_for(id="daySunday")
-    shot(clip, "Plan builder: pick days")
-    for day in PLAN_DAYS:
-        tap(wait_for(id=f"day{day}"), 0.6)
-        shot(clip, f"Picked {day}", wait=0.3)
-    fill(wait_for(id="planNameInput"), "Strength week")
-    hide_keyboard()
-    shot(clip, "Named the plan")
-    tap(wait_for(id="continueButton"))
-    wait_for(id="exerciseList")
-    shot(clip, f"Exercise list for {TODAY}, with photos", wait=4)
-
-    tap_on(id="exerciseName", text="Squats")
-    shot(clip, "Added Squats")
-
-    tap(wait_for(text="Chest", cls="Button"), 3)
-    shot(clip, "Filtered to chest")
-    tap_on(id="exerciseName", text=BENCH)
-    shot(clip, "Added the bench press")
-
-    tap(wait_for(text="All", cls="Button"), 1)
-    fill(wait_for(id="searchInput"), "deadlift")
-    hide_keyboard()
-    shot(clip, "Searched for deadlift", wait=2.5)
-    tap_on(id="exerciseName", text="Deadlifts")
-    shot(clip, "Added Deadlifts")
-    fill(wait_for(id="searchInput"), "")
-    hide_keyboard()
-
-    tap(wait_for(text=PLAN_DAYS[1][:3], cls="Button"), 2)
-    tap_on(id="exerciseName", text="Hip Thrusts", wait=0.8)
-    tap_on(id="exerciseName", text="Romanian Deadlift", wait=0.8)
-    shot(clip, f"{PLAN_DAYS[1]}: hip thrusts and Romanian deadlifts")
-    tap(wait_for(text=PLAN_DAYS[2][:3], cls="Button"), 2)
-    tap_on(id="exerciseName", text="Goblet Squat", wait=0.8)
-    tap_on(id="exerciseName", text="Split Squats", wait=0.8)
-    shot(clip, f"{PLAN_DAYS[2]}: goblet and split squats")
-
-    tap(wait_for(id="reviewButton"))
-    wait_for(id="saveButton")
-    shot(clip, "Review the week", wait=2)
-    scroll_up(0.4)
-    shot(clip, "Review the week, further down")
-    tap(wait_for(id="saveButton"))
-    wait_for(id="homeButton", timeout=30)
-    shot(clip, "Plan saved")
-    tap(wait_for(id="homeButton"))
-    wait_for(contains="Not logged yet", timeout=30)
-    shot(clip, "Home: today's session lists the plan", wait=2.5)
-    scroll_up(0.3)
-    shot(clip, "Home: the week")
-    to_top()
 
 
 def card_field(name, field):
@@ -400,21 +478,6 @@ def record_card(clip, name, sets, reps, weight, stars, kg=False):
     if len(star_row) >= stars:
         tap(sorted(star_row, key=lambda n: n.left)[stars - 1], 0.6)
     shot(clip, f"{name}: {sets} x {reps} at {weight} {'kg' if kg else 'lb'}, {stars} stars")
-
-
-def demo_record():
-    clip = "03-record"
-    tap_on(id="recordButton")
-    wait_for(id="recordName")
-    shot(clip, "Record screen: a card for each planned exercise", wait=2)
-    record_card(clip, "Squats", 3, 5, 185, 4)
-    record_card(clip, BENCH, 3, 5, 120, 4)
-    record_card(clip, "Deadlifts", 1, 5, 100, 5, kg=True)
-    tap(wait_for(id="saveButton"))
-    wait_for(id="dayTotalText", timeout=30)
-    shot(clip, "Home: today's session with the sets and day total", wait=3)
-    scroll_up(0.25)
-    shot(clip, "Home: today's session, scrolled")
 
 
 def demo_progress_and_body():
@@ -543,23 +606,34 @@ def demo_theme():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    print(f"Today is {TODAY}; the plan uses {', '.join(PLAN_DAYS)}", flush=True)
+    print(f"Today is {TODAY}", flush=True)
     try:
         setup()
     except Exception as error:
-        # Keep a screenshot and the screen's layout so the uploaded folder shows what went wrong
         save_problem("setup", error)
         with open(os.path.join(OUT, "problems.txt"), "w", encoding="utf-8") as summary:
             summary.write("\n".join(problems))
         raise
-    for part in (demo_home, demo_plan, demo_record, demo_progress_and_body,
-                 demo_volume, demo_plates, demo_library, demo_theme):
-        print(part.__name__, flush=True)
+    parts = (
+        (sign_up, "Create an account", "A few details. Everything stays on your phone."),
+        (recommend, "Recommend a workout", "Pick a goal and focus muscles, and see why the plan fits."),
+        (adjust_and_save, "Adjust it, then save", "Move days around, review the week and save."),
+        (record_workout, "Record a workout", "A card for each planned exercise, with the day's total."),
+        (None, None, None),
+        (demo_progress_and_body, "Track your progress", "Top lifts over time, and your body weight."),
+        (demo_volume, "Training volume", "Weekly and daily totals, by body part and exercise."),
+        (demo_plates, "Plate calculator", "See what goes on the bar, in pounds or kilograms."),
+        (demo_library, "Exercise library", "Search and filter, with photos, steps and tutorials."),
+        (demo_theme, "Light and dark themes", "One tap in Settings."),
+    )
+    for part, title, subtitle in parts:
+        step = part or seed_history
+        print(step.__name__, flush=True)
         try:
-            part()
+            record(title, subtitle, part) if part else step()
         except Exception as error:
             print(f"  problem: {error}", flush=True)
-            save_problem(part.__name__, error)
+            save_problem(step.__name__, error)
             try:
                 open_home()
             except Exception as again:
