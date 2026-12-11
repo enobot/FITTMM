@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { Navigate, useLocation } from "react-router-dom";
 import { getFirebase } from "./firebase";
 import { API_BASE_URL } from "../apiConfig";
+import { startSync } from "../appearance/sync";
+import { setUser as setThemeUser } from "../theme";
 import { applyUserSession, clearUserSession } from "../utils/fittmmStorage";
 
 /**
@@ -91,6 +93,20 @@ export function AuthProvider({ children }) {
       if (unsubscribe) unsubscribe();
     };
   }, []);
+
+  // The saved look belongs to the account: load it and keep it in step, and drop
+  // back to the default look on sign-out
+  const accountId = state.me?.id;
+  useEffect(() => {
+    if (!state.ready) return undefined;
+    if (!state.user) {
+      setThemeUser(null);
+      return undefined;
+    }
+    if (accountId == null) return undefined;
+    setThemeUser(accountId);
+    return startSync(accountId);
+  }, [state.ready, state.user, accountId]);
 
   /** Re-read the Firebase user (after linking a phone, verifying email, etc.). */
   const refresh = useCallback(async () => {

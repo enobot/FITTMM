@@ -43,7 +43,9 @@ export async function apiRequest(path, { method = "GET", body, timeoutMs } = {})
     data = raw ? JSON.parse(raw) : null;
   } catch (_) {}
   if (!res.ok) {
-    throw new ApiError(detailMessage(data, `Request failed (${res.status}).`), res.status);
+    const error = new ApiError(detailMessage(data, `Request failed (${res.status}).`), res.status);
+    error.data = data;
+    throw error;
   }
   return data;
 }
@@ -56,6 +58,9 @@ export const updateProfile = (changes) =>
     method: "PATCH",
     body: changes.weight != null ? { ...changes, recorded_on: localDateString() } : changes,
   });
+export const getAppearance = () => apiRequest("/appearance");
+export const saveAppearance = (baseRevision, document) =>
+  apiRequest("/appearance", { method: "PUT", body: { baseRevision, document } });
 export const listWeights = () => apiRequest("/profile/weights");
 export const addWeight = (weight, recordedOn) =>
   apiRequest("/profile/weights", {

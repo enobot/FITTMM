@@ -9,6 +9,19 @@ const LEGACY_KEYS = [
   "fittmm_selected_day",
 ];
 
+// Not under the `fittmm:<id>:` prefix, because unsent palettes must survive when
+// another account signs in on this browser
+export const appearanceKey = (userId) => `fittmm_appearance:${userId}`;
+
+function removeSyncedAppearance(userId) {
+  try {
+    const record = JSON.parse(localStorage.getItem(appearanceKey(userId)));
+    if (!record?.dirty) localStorage.removeItem(appearanceKey(userId));
+  } catch {
+    localStorage.removeItem(appearanceKey(userId));
+  }
+}
+
 function scopedKey(userId, shortKey) {
   return `fittmm:${userId}:${shortKey}`;
 }
@@ -53,6 +66,7 @@ export function applyUserSession(user) {
   if (prev && prev.id !== user.id) {
     clearLegacyUnscopedKeys();
     clearAllKeysForUser(prev.id);
+    removeSyncedAppearance(prev.id);
   } else if (!prev) {
     clearLegacyUnscopedKeys();
   }
@@ -67,6 +81,7 @@ export function clearUserSession() {
 export function clearAllLocalUserData(userId) {
   clearLegacyUnscopedKeys();
   clearAllKeysForUser(userId);
+  localStorage.removeItem(appearanceKey(userId));
 }
 
 /**

@@ -6,6 +6,7 @@ import ProfileForm from "../components/ProfileForm";
 import { PasswordInput } from "../auth/AuthLayout";
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme";
+import { syncNow } from "../appearance/sync";
 import { FEATURES } from "../config/features";
 import {
   addWeight,
@@ -796,6 +797,7 @@ function Settings() {
             </h2>
             <DataSection
               onWiped={() => {
+                syncNow();
                 loadProfile();
                 setProfileKey((k) => k + 1);
               }}

@@ -1,0 +1,177 @@
+import { getState, initTheme, setMode, setUser, update } from "../theme";
+import { applyUserSession, clearAllLocalUserData } from "../utils/fittmmStorage";
+import { addPalette, emptyDocument, setActive } from "./document";
+import { generatePalette } from "./palette";
+import { getSyncStatus, startSync, syncNow } from "./sync";
+
+jest.mock("../auth/token", () => ({ currentToken: () => Promise.resolve("token") }));
+
+const OLD = "2026-01-01T00:00:00Z";
+const realFetch = global.fetch;
+let server;
+let stop = () => {};
+
+// A small stand-in for the API: one record, refused when the revision is old
+function fakeServer() {
+    const state = { revision: 0, document: null, puts: 0, status: null, beforeReply: null };
+    const reply = (status, body) => ({ ok: status < 300, status, text: () => Promise.resolve(JSON.stringify(body)) });
+    global.fetch = async (url, options) => {
+        if (state.status === "offline") throw new TypeError("Failed to fetch");
+        if (state.status) return reply(state.status, { detail: "nope" });
+        if (options.method !== "PUT") return reply(200, { revision: state.revision, document: state.document });
+        state.puts += 1;
+        const body = JSON.parse(options.body);
+        const hook = state.beforeReply;
+        state.beforeReply = null;
+        if (hook) await hook();
+        if (body.baseRevision !== state.revision) {
+            return reply(409, { revision: state.revision, document: state.document });
+        }
+        state.revision += 1;
+        state.document = body.document;
+        return reply(200, { revision: state.revision, document: state.document });
+    };
+    return state;
+}
+
+const add = (name) => update((doc) => {
+    const next = addPalette(doc, { name, ...generatePalette("#1F4FBF") }, new Date().toISOString());
+    return setActive(next, next.palettes[next.palettes.length - 1].id, new Date().toISOString());
+});
+const names = (doc) => doc.palettes.map((p) => p.name).sort();
+const other = (name) => addPalette(emptyDocument(), { name, ...generatePalette("#D7263D") }, OLD);
+
+const signIn = async (id) => {
+    stop();
+    setUser(id);
+    stop = startSync(id);
+    return syncNow();
+};
+
+beforeEach(() => {
+    localStorage.clear();
+    server = fakeServer();
+    initTheme();
+    setUser(null);
+});
+
+afterEach(() => {
+    stop();
+    global.fetch = realFetch;
+});
+
+test("first sync with no record uploads", async () => {
+    await signIn(7);
+    expect(server.revision).toBe(1);
+    expect(getState().record).toMatchObject({ revision: 1, dirty: false });
+});
+
+test("existing record wins over an untouched browser", async () => {
+    server.revision = 4;
+    server.document = { ...other("Laptop"), mode: "dark", settingsUpdatedAt: OLD };
+    await signIn(7);
+    expect(getState().mode).toBe("dark");
+    expect(names(getState().document)).toEqual(["Laptop"]);
+    expect(server.puts).toBe(0);
+});
+
+test("409 merges and saves both palettes", async () => {
+    await signIn(7);
+    add("Mine");
+    server.beforeReply = () => {
+        server.revision += 1;
+        server.document = other("Theirs");
+    };
+    expect((await syncNow()).status).toBe("saved");
+    expect(names(server.document)).toEqual(["Mine", "Theirs"]);
+    expect(names(getState().document)).toEqual(["Mine", "Theirs"]);
+    expect(getState().record.dirty).toBe(false);
+});
+
+test("offline keeps the change marked unsent and sends it when back online", async () => {
+    await signIn(7);
+    server.status = "offline";
+    add("Mine");
+    expect((await syncNow()).status).toBe("offline");
+    expect(getState().record.dirty).toBe(true);
+    server.status = null;
+    window.dispatchEvent(new Event("online"));
+    await syncNow();
+    expect(names(server.document)).toEqual(["Mine"]);
+    expect(getState().record.dirty).toBe(false);
+});
+
+test("404 and 500 keep the local copy", async () => {
+    await signIn(7);
+    add("Mine");
+    server.status = 404;
+    expect((await syncNow()).status).toBe("unavailable");
+    server.status = 500;
+    expect((await syncNow()).status).toBe("offline");
+    expect(names(getState().document)).toEqual(["Mine"]);
+    expect(getState().record.dirty).toBe(true);
+    expect(getSyncStatus().status).toBe("offline");
+});
+
+test("an edit during a save is sent next", async () => {
+    await signIn(7);
+    add("First");
+    server.beforeReply = () => add("Second");
+    await syncNow();
+    expect(names(server.document)).toEqual(["First", "Second"]);
+    expect(getState().record.dirty).toBe(false);
+});
+
+test("a late answer after sign-out is ignored", async () => {
+    await signIn(7);
+    add("Mine");
+    server.beforeReply = () => {
+        stop();
+        setUser(null);
+    };
+    await syncNow();
+    expect(getState().record).toBeNull();
+    expect(JSON.parse(localStorage.getItem("fittmm_appearance:7")).dirty).toBe(true);
+});
+
+test("switching accounts keeps unsent palettes and never shows them to the new account", async () => {
+    applyUserSession({ id: 7 });
+    await signIn(7);
+    server.status = "offline";
+    add("Private");
+    await syncNow();
+
+    server = fakeServer();
+    applyUserSession({ id: 8 });
+    await signIn(8);
+    expect(getState().document.palettes).toEqual([]);
+    expect(server.document.palettes).toEqual([]);
+    expect(localStorage.getItem("fittmm_appearance:7")).toContain("Private");
+
+    // A copy with nothing unsent is not needed once someone else signs in
+    applyUserSession({ id: 9 });
+    expect(localStorage.getItem("fittmm_appearance:8")).toBeNull();
+    clearAllLocalUserData(7);
+    expect(localStorage.getItem("fittmm_appearance:7")).toBeNull();
+});
+
+test("data removed elsewhere clears this browser's older palettes", async () => {
+    await signIn(7);
+    add("Before");
+    await syncNow();
+    const resetAt = new Date(Date.now() + 1000).toISOString();
+    server.revision += 1;
+    server.document = { ...emptyDocument(), resetAt, settingsUpdatedAt: resetAt };
+    setMode("dark");
+    await syncNow();
+    expect(getState().document.palettes).toEqual([]);
+});
+
+test("a newer saved format is never overwritten", async () => {
+    server.revision = 2;
+    server.document = { schemaVersion: 2 };
+    expect((await signIn(7)).status).toBe("readonly");
+    setMode("dark");
+    await syncNow();
+    expect(server.puts).toBe(0);
+});

@@ -4,10 +4,9 @@ import { useSyncExternalStore } from "react";
 import { DEFAULT_ID, emptyDocument, parseDocument, setMode as setDocumentMode } from "./appearance/document";
 import { deriveTokens } from "./appearance/palette";
 import { PRESETS } from "./appearance/presets";
-import { getStoredUser } from "./utils/fittmmStorage";
+import { appearanceKey, getStoredUser } from "./utils/fittmmStorage";
 
 const MODE_KEY = "fittmm_theme"; // "light" or "dark"; no value means follow the system
-export const recordKey = (userId) => `fittmm_appearance:${userId}`;
 
 const listeners = new Set();
 let userId = null;
@@ -31,7 +30,7 @@ export function readRecord(id) {
     const fresh = { document: emptyDocument(deviceMode), revision: 0, syncedAt: null, dirty: false };
     let stored;
     try {
-        stored = JSON.parse(localStorage.getItem(recordKey(id)));
+        stored = JSON.parse(localStorage.getItem(appearanceKey(id)));
     } catch {
         return fresh;
     }
@@ -54,7 +53,7 @@ function persist() {
     try {
         if (mode === "system") localStorage.removeItem(MODE_KEY);
         else localStorage.setItem(MODE_KEY, mode);
-        if (record) localStorage.setItem(recordKey(userId), JSON.stringify(record));
+        if (record) localStorage.setItem(appearanceKey(userId), JSON.stringify(record));
         saveFailed = false;
     } catch {
         saveFailed = true;
@@ -99,7 +98,7 @@ function onSystemChange() {
 }
 
 function onOtherTab(event) {
-    if (userId != null && event.key === recordKey(userId)) {
+    if (userId != null && event.key === appearanceKey(userId)) {
         record = readRecord(userId);
         publish();
     }
