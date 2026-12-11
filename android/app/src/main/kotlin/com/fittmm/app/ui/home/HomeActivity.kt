@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.fittmm.app.R
 import com.fittmm.app.data.FittmmRepository
@@ -73,6 +72,8 @@ import com.fittmm.app.logic.DaySession
 import com.fittmm.app.logic.ProgressSeries
 import com.fittmm.app.logic.WeightUnits
 import com.fittmm.app.ui.Card
+import com.fittmm.app.ui.LineChart
+import com.fittmm.app.ui.LineSeries
 import com.fittmm.app.ui.Label
 import com.fittmm.app.ui.Note
 import com.fittmm.app.ui.NoteText
@@ -296,12 +297,12 @@ class HomeActivity : AppCompatActivity() {
                 return@Card
             }
             val context = LocalContext.current
-            val colors = listOf(R.color.series1, R.color.series2, R.color.series3).map { ContextCompat.getColor(context, it) }
+            val colors = listOf(R.color.series1, R.color.series2, R.color.series3).map { Color(ContextCompat.getColor(context, it)) }
             val parse = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val show = SimpleDateFormat("M/d", Locale.US)
             val labels = chart.days.map { day -> runCatching { show.format(parse.parse(day)!!) }.getOrDefault(day) }
             val series = chart.lines.mapIndexed { i, line ->
-                LineChartView.Series(line.name, colors[i % colors.size],
+                LineSeries(line.name, colors[i % colors.size],
                     line.values.map { if (metric) WeightUnits.poundsToKg(it) else it })
             }
             val unit = Units.weightUnit(metric)
@@ -323,7 +324,7 @@ class HomeActivity : AppCompatActivity() {
                 totals.forEachIndexed { i, total ->
                     Text(
                         buildAnnotatedString {
-                            withStyle(SpanStyle(color = Color(colors[i % colors.size]))) { append("●") }
+                            withStyle(SpanStyle(color = colors[i % colors.size])) { append("●") }
                             append("  $total")
                         },
                         fontSize = 14.sp, modifier = Modifier.padding(vertical = 2.dp),
@@ -375,7 +376,7 @@ class HomeActivity : AppCompatActivity() {
                 val context = LocalContext.current
                 Chart(
                     ChartData(
-                        listOf(LineChartView.Series("Weight", ContextCompat.getColor(context, R.color.primary), values)),
+                        listOf(LineSeries("Weight", Color(ContextCompat.getColor(context, R.color.primary)), values)),
                         recent.map { shortDate(it.recordedOn) },
                         "Weight from $first to $last: ${WeightUnits.format(values.first())} to " +
                             "${WeightUnits.format(values.last())} $unit",
@@ -583,21 +584,10 @@ class HomeActivity : AppCompatActivity() {
     }
 }
 
-/** What a LineChartView draws, so it is only handed over again when it really changes. */
-private data class ChartData(val series: List<LineChartView.Series>, val labels: List<String>, val description: String)
+/** What a LineChart draws, so it is only handed over again when it really changes. */
+private data class ChartData(val series: List<LineSeries>, val labels: List<String>, val description: String)
 
 @Composable
 private fun Chart(data: ChartData, compact: Boolean, onSelect: (Int) -> Unit, modifier: Modifier) {
-    AndroidView(
-        factory = { context -> LineChartView(context).also { it.compact = compact } },
-        update = { view ->
-            view.onSelect = onSelect
-            // setData clears the picked day, so it only runs when the data is new
-            if (view.tag != data) {
-                view.tag = data
-                view.setData(data.series, data.labels, data.description)
-            }
-        },
-        modifier = modifier,
-    )
+    LineChart(data.series, data.labels, data.description, compact, onSelect, modifier)
 }
