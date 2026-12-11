@@ -192,7 +192,11 @@ test("a saved palette follows the account to a second browser", async ({ page, b
     await expect(page).toHaveURL(/\/FITMM\/verify-email$/);
     await verifyEmailThroughEmulator(request, user.email);
     await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
-    await page.getByRole("button", { name: "Skip for now" }).click();
+    // A skipped welcome step comes back at the next sign-in, so I fill it in
+    await page.getByLabel("Feet").fill("5");
+    await page.getByLabel("Inches").fill("6");
+    await page.getByLabel("Current weight (lb)").fill("150");
+    await page.getByRole("button", { name: "Save and continue" }).click();
     await expect(page).toHaveURL(/\/FITMM\/homepage$/);
 
     // Make a palette from one color, apply it and wait for the API to take it
