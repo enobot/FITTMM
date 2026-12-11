@@ -1,5 +1,6 @@
 package com.fittmm.app.ui.auth
 
+import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -14,6 +15,8 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import kotlinx.coroutines.launch
 
+private const val TAG = "GoogleSignIn"
+
 /** Used by debug builds that have no Google client ID (see continueWithGoogle). example.com is reserved for tests. */
 const val DEBUG_TEST_EMAIL = "test-account@example.com"
 
@@ -22,8 +25,8 @@ const val DEBUG_TEST_EMAIL = "test-account@example.com"
  * accounts on the phone and returns the one picked; Firebase Authentication
  * checks its ID token. I keep only the email and name, on this phone.
  *
- * onDone gets whether the account is new on this phone; onError gets "" when
- * the person simply backed out.
+ * onDone gets whether the account is new on this phone; onError gets a
+ * message to show.
  */
 fun AppCompatActivity.continueWithGoogle(
     repo: FittmmRepository,
@@ -63,9 +66,12 @@ fun AppCompatActivity.continueWithGoogle(
                 onError("Google didn't return an account. Try again.")
             }
         } catch (cancelled: GetCredentialCancellationException) {
-            onError("")
+            // Android also reports a refused token this way, so I say something rather than nothing
+            Log.w(TAG, "Google sign-in cancelled or refused", cancelled)
+            onError("Google sign-in didn't finish. Try again, or use your email and password.")
         } catch (error: GetCredentialException) {
-            onError(error.message ?: "Couldn't sign in with Google.")
+            Log.w(TAG, "Google sign-in failed: ${error.type}", error)
+            onError("Couldn't sign in with Google. Try again, or use your email and password.")
         } catch (error: GoogleIdTokenParsingException) {
             onError("Couldn't read the Google account. Try again.")
         }
