@@ -154,9 +154,9 @@ class SettingsActivity : AppCompatActivity() {
 
             // ===== Account =====
             SectionTitle("Account", Modifier.padding(top = 32.dp))
-            Text("Signed in with Google as ${vm.email}", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
+            Text("Signed in${vm.providerLabel} as ${vm.email}", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
             Label(
-                "Everything you save in FITTMM stays on this phone. It isn't backed up or sent to a server, so uninstalling the app or deleting your account erases it.",
+                "Your sign-in is checked by Firebase, Google's sign-in service, which holds your email and password or Google identity. Everything you save in FITTMM (plan, workouts, weigh-ins) stays on this phone. It isn't backed up or sent to a server, so uninstalling the app or deleting your account erases it.",
                 Modifier.padding(top = 4.dp),
             )
 
@@ -189,11 +189,11 @@ class SettingsActivity : AppCompatActivity() {
                 "Remove all data?",
                 "This can't be undone. Your plan, workout history, custom exercises and weigh-ins will be deleted.",
                 "Remove all data", { confirm = "" }) { confirm = ""; vm.wipe() }
-            // There's no server account to re-check, so a clear warning stands in for re-entering a password
+            // Firebase asks for a recent login if this one is old; that error is shown and nothing is deleted
             "delete" -> Confirm(
                 "Delete your account?",
-                "This can't be undone. Your profile, plan, workout history, custom exercises and " +
-                    "weigh-ins will be erased from this phone.",
+                "This can't be undone. Your sign-in will be deleted from Firebase, and your profile, plan, " +
+                    "workout history, custom exercises and weigh-ins will be erased from this phone.",
                 "Delete account", { confirm = "" }) {
                 confirm = ""
                 vm.deleteAccount { openClearingTask(LoginActivity::class.java) }

@@ -52,6 +52,11 @@ class SettingsViewModel : ViewModel() {
     var alert by mutableStateOf<String?>(null)
 
     val email: String get() = repo.currentEmail()
+    val providerLabel: String get() = when (repo.auth().providerLabel()) {
+        "google.com" -> " with Google"
+        "password" -> " with email"
+        else -> ""
+    }
 
     init {
         loadProfile()

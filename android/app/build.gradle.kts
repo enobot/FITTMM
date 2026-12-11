@@ -5,8 +5,9 @@ plugins {
     id("com.google.gms.google-services") apply false
 }
 
-// google-services.json only supplies the Google sign-in client ID
-// (default_web_client_id). Accounts and data stay on the phone; there's no Firebase.
+// google-services.json configures Firebase Authentication (email and Google sign-in) and the
+// Google sign-in client ID (default_web_client_id). Only identity goes to Firebase; the plan,
+// workouts and weigh-ins stay on the phone.
 if (file("google-services.json").exists()) {
     pluginManager.apply("com.google.gms.google-services")
 }
@@ -93,6 +94,9 @@ dependencies {
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Firebase Authentication: email/password and Google identity (no data sync)
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
     // Exercise photos and video thumbnails
     implementation("io.coil-kt:coil:2.7.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
