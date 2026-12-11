@@ -30,12 +30,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.fittmm.app.data.Catalog
 import com.fittmm.app.data.FittmmRepository
 import com.fittmm.app.data.UserProfile
 import com.fittmm.app.data.VolumeSummary
 import com.fittmm.app.ui.BackBar
+import com.fittmm.app.ui.BarChart
+import com.fittmm.app.ui.ChartBar
 import com.fittmm.app.ui.ScreenColumn
 import com.fittmm.app.ui.Units
 import com.fittmm.app.ui.requireSignedIn
@@ -150,9 +151,9 @@ private fun VolumeDetails(v: VolumeSummary, metric: Boolean, unit: String, showT
     Section("Volume per week ($unit)", Modifier.padding(top = 20.dp))
     Text("Tap a bar to see its total.", color = muted, fontSize = 13.sp)
     // Both charts every time, same as the website: weeks show the trend, days show the detail
-    Chart(v.weekly.map { BarChartView.Bar(label(it.date), it.volume, "Week of ${label(it.date)}: ${Units.volumeText(it.volume, metric)} $unit") })
+    Chart(v.weekly.map { ChartBar(label(it.date), it.volume, "Week of ${label(it.date)}: ${Units.volumeText(it.volume, metric)} $unit") })
     Section("Volume per day ($unit)", Modifier.padding(top = 20.dp))
-    Chart(v.daily.map { BarChartView.Bar(label(it.date), it.volume, "${label(it.date)}: ${Units.volumeText(it.volume, metric)} $unit") })
+    Chart(v.daily.map { ChartBar(label(it.date), it.volume, "${label(it.date)}: ${Units.volumeText(it.volume, metric)} $unit") })
 
     // The weekly numbers as a table, for anyone who'd rather read than tap bars
     TextButton(onToggleTable, Modifier.padding(top = 8.dp)) {
@@ -202,14 +203,9 @@ private fun Section(title: String, modifier: Modifier = Modifier) {
     Text(title, style = MaterialTheme.typography.headlineMedium, modifier = modifier)
 }
 
-/** The existing bar chart view, hosted in Compose. */
 @Composable
-private fun Chart(bars: List<BarChartView.Bar>) {
-    AndroidView(
-        factory = { BarChartView(it) },
-        update = { it.setBars(bars) },
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-    )
+private fun Chart(bars: List<ChartBar>) {
+    BarChart(bars, Modifier.padding(top = 8.dp))
 }
 
 /** One row of the weekly table: the week, its workouts and its volume, in three columns. */
