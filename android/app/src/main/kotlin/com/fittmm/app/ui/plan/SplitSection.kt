@@ -1,25 +1,33 @@
 package com.fittmm.app.ui.plan
 
-import android.text.InputFilter
-import android.text.InputType
-import android.view.Gravity
-import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.GridLayout
-import android.widget.LinearLayout
-import android.widget.Spinner
-import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.widget.doAfterTextChanged
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
-import com.fittmm.app.R
 import com.fittmm.app.logic.SplitPlans
 import com.fittmm.app.logic.SplitSetup
-import com.fittmm.app.ui.dp
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.checkbox.MaterialCheckBox
+import com.fittmm.app.ui.Card
+import com.fittmm.app.ui.Dropdown
 
 class SplitViewModel : ViewModel() {
     val setup = SplitSetup()
@@ -27,234 +35,131 @@ class SplitViewModel : ViewModel() {
 
 /**
  * The optional "start from a split" part of Create a plan, like the website's SplitPicker.
- * The choices live in [setup]; this only draws them. Typing and ticking redraw just the
- * suggestion, so the keyboard and focus stay where they are.
+ * The choices live in [setup]; this only draws them. [revision] is bumped after every change
+ * to it, so the pieces that read it draw again.
  */
-class SplitSection(
-    private val activity: AppCompatActivity,
-    private val root: LinearLayout,
-    private val setup: SplitSetup,
-    private val weekdays: () -> List<String>
-) {
-    private val suggestion = column()
-    private val nameInputs = mutableListOf<EditText>()
-    private var announced = ""
+@Composable
+fun SplitSection(setup: SplitSetup, weekdays: List<String>, revision: Int, changed: () -> Unit) {
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    revision.let {}
+    val splitIds = listOf(SplitSetup.NONE) + SplitPlans.SPLITS.keys + SplitSetup.CUSTOM
+    val splitNames = listOf("Build it myself") + SplitPlans.SPLITS.values.map { it.label } + "Custom"
+    Label("Split (optional)")
+    Dropdown("Split", splitNames, splitIds.indexOf(setup.splitId).coerceAtLeast(0), {
+        if (splitIds[it] != setup.splitId) {
+            setup.changeSplit(splitIds[it])
+            changed()
+        }
+    })
 
-    fun render() {
-        root.removeAllViews()
-        nameInputs.clear()
-
-        val splitIds = listOf(SplitSetup.NONE) + SplitPlans.SPLITS.keys + SplitSetup.CUSTOM
-        val splitNames = listOf("Build it myself") + SplitPlans.SPLITS.values.map { it.label } + "Custom"
-        addPicker(root, "Split (optional)", splitNames, splitIds.indexOf(setup.splitId)) {
-            if (splitIds[it] != setup.splitId) {
-                setup.changeSplit(splitIds[it])
-                render()
+    if (setup.splitId != SplitSetup.NONE) {
+        val ids = SplitPlans.EQUIPMENT.keys.toList()
+        Label("Equipment")
+        Dropdown("Equipment", SplitPlans.EQUIPMENT.values.toList(), ids.indexOf(setup.equipment).coerceAtLeast(0), {
+            if (ids[it] != setup.equipment) {
+                setup.equipment = ids[it]
+                changed()
             }
-        }
-
-        if (setup.splitId != SplitSetup.NONE) {
-            val ids = SplitPlans.EQUIPMENT.keys.toList()
-            addPicker(root, "Equipment", SplitPlans.EQUIPMENT.values.toList(), ids.indexOf(setup.equipment)) {
-                if (ids[it] != setup.equipment) {
-                    setup.equipment = ids[it]
-                    renderSuggestion()
-                }
-            }
-        }
-
-        if (setup.splitId == SplitSetup.CUSTOM) {
-            setup.customDays.indices.forEach { root.addView(customDayCard(it)) }
-            root.addView(textButton("Add day") {
-                setup.addDay()
-                render()
-                nameInputs.lastOrNull()?.requestFocus()
-            }.apply { isEnabled = setup.customDays.size < SplitSetup.MAX_CUSTOM_DAYS })
-        }
-
-        root.addView(suggestion)
-        renderSuggestion()
+        })
     }
 
-    fun renderSuggestion() {
-        suggestion.removeAllViews()
-        val preview = setup.preview(weekdays())
-        if (preview == null) {
-            announced = ""
-            return
-        }
-        if (!preview.ready) {
-            suggestion.addView(text("Tick at least one muscle for each day.", 14f, R.color.error, top = 8))
-        }
-        if (preview.assignment.isEmpty()) {
-            suggestion.addView(
-                text("Tick your training days to see the suggestion.", 14f, R.color.textSecondary, top = 8)
-            )
-            return
-        }
-        val labels = preview.days.indices.map { setup.optionLabel(preview, it) }
-        preview.assignment.forEach { (weekday, dayIndex) ->
-            val card = card()
-            addPicker(card, weekday, labels, dayIndex) {
+    if (setup.splitId == SplitSetup.CUSTOM) {
+        setup.customDays.forEachIndexed { index, day -> CustomDayCard(setup, index, day, changed) }
+        TextButton(
+            { setup.addDay(); changed() },
+            enabled = setup.customDays.size < SplitSetup.MAX_CUSTOM_DAYS,
+        ) { Text("Add day") }
+    }
+
+    val preview = setup.preview(weekdays) ?: return
+    if (!preview.ready) {
+        Text("Tick at least one muscle for each day.", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+    }
+    if (preview.assignment.isEmpty()) {
+        Text("Tick your training days to see the suggestion.", color = secondary, modifier = Modifier.padding(top = 8.dp))
+        return
+    }
+    val labels = preview.days.indices.map { setup.optionLabel(preview, it) }
+    preview.assignment.forEach { (weekday, dayIndex) ->
+        Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Label(weekday)
+            Dropdown(weekday, labels, dayIndex, {
                 if (it != dayIndex) {
                     setup.overrides[weekday] = it
-                    renderSuggestion()
-                    // The list that was used has been redrawn, so focus goes to its new one
-                    suggestion.findViewWithTag<View>(weekday)?.requestFocus()
+                    changed()
                 }
-            }.tag = weekday
+            })
             preview.selectedByDay.getValue(weekday).forEach { name ->
-                card.addView(pair(name, "${SplitPlans.SETS} × ${SplitPlans.REPS}"))
+                Pair(name, "${SplitPlans.SETS} × ${SplitPlans.REPS}")
             }
-            suggestion.addView(card)
         }
-        if (preview.weeklySets.isNotEmpty()) {
-            val card = card()
-            card.addView(text("Weekly sets", 18f, R.color.text))
-            preview.weeklySets.forEach { (muscle, sets) ->
-                card.addView(pair(muscle, SplitPlans.formatSets(sets)))
-            }
-            card.addView(
-                text(
-                    "A set counts as half for a helper muscle. Sets and reps are a starting " +
-                        "point and aren't saved with the plan.",
-                    13f, R.color.textSecondary, top = 8
-                )
-            )
-            suggestion.addView(card)
-        }
-        if (preview.unscheduled.isNotEmpty()) {
-            suggestion.addView(
-                text("Not on any day: ${preview.unscheduled.joinToString(", ")}", 13f, R.color.textSecondary, top = 8)
+    }
+    if (preview.weeklySets.isNotEmpty()) {
+        Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Text("Weekly sets", fontSize = 18.sp)
+            preview.weeklySets.forEach { (muscle, sets) -> Pair(muscle, SplitPlans.formatSets(sets)) }
+            Text(
+                "A set counts as half for a helper muscle. Sets and reps are a starting " +
+                    "point and aren't saved with the plan.",
+                color = secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
             )
         }
-        announce(preview)
     }
-
-    /** Tells a screen reader what changed, without reading every exercise. */
-    private fun announce(preview: SplitSetup.Preview) {
-        val days = preview.assignment.entries.joinToString(" ") { (weekday, index) ->
-            "$weekday: ${preview.days[index].name}, ${preview.selectedByDay.getValue(weekday).size} exercises."
-        }
-        val message = "Suggested for ${SplitPlans.EQUIPMENT.getValue(setup.equipment).lowercase()}. $days"
-        if (message != announced) {
-            announced = message
-            root.announceForAccessibility(message)
-        }
+    if (preview.unscheduled.isNotEmpty()) {
+        Text(
+            "Not on any day: ${preview.unscheduled.joinToString(", ")}",
+            color = secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
+        )
     }
+}
 
-    private fun customDayCard(index: Int): View {
-        val day = setup.customDays[index]
-        val card = card()
+@Composable
+private fun Label(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+}
 
-        val head = LinearLayout(activity)
-        head.orientation = LinearLayout.HORIZONTAL
-        head.gravity = Gravity.CENTER_VERTICAL
-        val name = EditText(activity)
-        name.hint = "Day ${index + 1} name"
-        name.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        name.filters = arrayOf(InputFilter.LengthFilter(30))
-        name.isSaveEnabled = false   // the view model holds the values
-        name.setTextColor(activity.getColor(R.color.text))
-        name.setText(day.name)
-        name.doAfterTextChanged {
-            day.name = it?.toString().orEmpty()
-            renderSuggestion()
+@Composable
+private fun Pair(left: String, right: String) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Text(left, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(right, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+@Composable
+private fun CustomDayCard(setup: SplitSetup, index: Int, day: SplitSetup.CustomDay, changed: () -> Unit) {
+    // Typing goes through local state so the cursor stays put; the setup keeps the value
+    var name by remember(day) { mutableStateOf(day.name) }
+    Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                name, {
+                    name = it.take(30)
+                    day.name = name
+                    changed()
+                },
+                label = { Text("Day ${index + 1} name") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                { setup.removeDay(index); changed() },
+                enabled = setup.customDays.size > 1,
+                modifier = Modifier.semantics { contentDescription = "Remove day ${index + 1}" },
+            ) { Text("Remove") }
         }
-        name.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        nameInputs.add(name)
-        head.addView(name)
-        head.addView(textButton("Remove") {
-            setup.removeDay(index)
-            render()
-            // The button went with its day, so focus moves to a day that's left
-            nameInputs.getOrNull(maxOf(0, index - 1))?.requestFocus()
-        }.apply {
-            contentDescription = "Remove day ${index + 1}"
-            isEnabled = setup.customDays.size > 1
-        })
-        card.addView(head)
-
-        val grid = GridLayout(activity)
-        grid.columnCount = 2
-        SplitPlans.CUSTOM_GROUPS.keys.forEach { group ->
-            val box = MaterialCheckBox(activity)
-            box.text = group
-            box.setTextColor(activity.getColor(R.color.text))
-            box.minHeight = activity.dp(48)
-            box.isSaveEnabled = false
-            box.isChecked = group in day.groups
-            box.contentDescription = "$group on day ${index + 1}"
-            box.layoutParams = GridLayout.LayoutParams(
-                GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f)
-            ).apply { width = 0 }
-            box.setOnClickListener {
-                setup.toggleGroup(index, group)
-                renderSuggestion()
+        SplitPlans.CUSTOM_GROUPS.keys.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth()) {
+                pair.forEach { group ->
+                    Row(
+                        Modifier.weight(1f).semantics { contentDescription = "$group on day ${index + 1}" },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(group in day.groups, { setup.toggleGroup(index, group); changed() })
+                        Text(group)
+                    }
+                }
             }
-            grid.addView(box)
         }
-        card.addView(grid)
-        return card
-    }
-
-    private fun addPicker(
-        parent: LinearLayout,
-        label: String,
-        options: List<String>,
-        selected: Int,
-        onPick: (Int) -> Unit
-    ): Spinner {
-        val spinner = Spinner(activity)
-        spinner.id = View.generateViewId()
-        spinner.isSaveEnabled = false
-        spinner.minimumHeight = activity.dp(48)
-        spinner.adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, options)
-        spinner.setSelection(selected.coerceAtLeast(0), false)
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(adapter: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                onPick(position)
-            }
-
-            override fun onNothingSelected(adapter: AdapterView<*>?) = Unit
-        }
-        parent.addView(text(label, 14f, R.color.textSecondary, top = 8).apply { labelFor = spinner.id })
-        parent.addView(spinner)
-        return spinner
-    }
-
-    private fun column() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-
-    private fun card(): LinearLayout {
-        val card = column()
-        card.setBackgroundResource(R.drawable.bg_card)
-        card.setPadding(activity.dp(14), activity.dp(14), activity.dp(14), activity.dp(14))
-        card.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = activity.dp(12) }
-        return card
-    }
-
-    private fun pair(left: String, right: String): View {
-        val row = LinearLayout(activity)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.addView(text(left, 14f, R.color.text, top = 6).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        row.addView(text(right, 14f, R.color.textSecondary, top = 6).apply { setPadding(activity.dp(8), paddingTop, 0, 0) })
-        return row
-    }
-
-    private fun textButton(label: String, onClick: () -> Unit) =
-        MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-            text = label
-            setOnClickListener { onClick() }
-        }
-
-    private fun text(value: String, size: Float, color: Int, top: Int = 0) = TextView(activity).apply {
-        text = value
-        textSize = size
-        setTextColor(activity.getColor(color))
-        setPadding(0, activity.dp(top), 0, 0)
     }
 }
