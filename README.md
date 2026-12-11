@@ -6,7 +6,7 @@
 
 **Demo video (Android):** [FITTMM_Android_Demo.mp4](FITTMM_Android_Demo.mp4)
 
-FITTMM is a fitness app I made, for the web and Android, for planning a training week, logging workouts, and tracking training volume (reps × weight). I wanted something simpler than most workout apps, where the plan comes first and the exercise library is there when you need it. The website keeps its accounts and workouts in the API's database. The Android app signs in with Google and keeps everything on the phone, so the two don't share data.
+FITTMM is a fitness app I made, for the web, Android and iPhone, for planning a training week, logging workouts, and tracking training volume (reps × weight). I wanted something simpler than most workout apps, where the plan comes first and the exercise library is there when you need it. The website keeps its accounts and workouts in the API's database. The Android app signs in with Google and keeps everything on the phone, so the two don't share data. There is also an iPhone app, still in testing, that has no sign-in and keeps everything on the phone.
 
 ## Features
 
@@ -38,9 +38,22 @@ Building it:
 - `.github/workflows/android.yml` runs the unit tests and builds a release APK whenever `android/` changes. It reads the `GOOGLE_SERVICES_JSON` secret for the client ID, and the `FITTMM_API_URL` variable for the visit count.
 - `.github/workflows/android-demo.yml` and `demo/android/` record the older demo, which signed in through the Firebase Auth emulator and the API. They haven't been updated for phone-only accounts yet.
 
+## iPhone app
+
+The iPhone app in `ios/` is written in Swift with SwiftUI and Swift Charts, for iOS 17 and later. It has the Android app's plan builder, "Recommend a workout", workout recording, volume charts, exercise library, BMI and plate calculators, home screen and settings.
+
+**It isn't on the App Store yet.** It builds for the iOS Simulator, where its screen tests are still being finished, and it hasn't been tried on a physical iPhone.
+
+- There's no sign-in and no visit counter, so it's one person per phone. The profile on first launch is optional.
+- Your profile, plan, workouts, weigh-ins and custom exercises are saved in one JSON file in the app's private storage, left out of iCloud backup. Deleting the app erases it.
+- It ships the same exercise library file as the Android app. Exercise photos load from the jsDelivr CDN, and the video button opens a YouTube search.
+- The rules and math are in the `ios/FittmmCore` Swift package, apart from the screens, with unit tests ported from the Android app's.
+
+Building it needs a Mac with Xcode: install [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodegen generate` in `ios/`, and open `FITTMM.xcodeproj`. `.github/workflows/ios.yml` runs the unit tests and the UI flows in the Simulator.
+
 ## Visitor counts
 
-Both apps tell the API when they're opened, so I can see how many people use each one. Signed in with an email listed in the API's `STATS_ADMIN_EMAILS` setting, Settings shows a **Visitors** link to `/stats`: visitors per app today, in the last 7 and 30 days, signed-in accounts, and a day-by-day chart.
+The website and the Android app tell the API when they're opened, so I can see how many people use each one. Signed in with an email listed in the API's `STATS_ADMIN_EMAILS` setting, Settings shows a **Visitors** link to `/stats`: visitors per app today, in the last 7 and 30 days, signed-in accounts, and a day-by-day chart.
 
 - **What's sent:** a random ID the app makes for itself (kept in the browser's local storage or the app's private settings) and which app it is. When someone is signed in on the website, the visit is tied to their account. Android visits are always anonymous.
 - **What's stored:** a SHA-256 hash of that ID, the app, the UTC day and the account if any. No names, emails, IP addresses or page lists. Each browser or phone counts at most once a day per app.
@@ -59,7 +72,7 @@ Both apps tell the API when they're opened, so I can see how many people use eac
 
 ## Built with
 
-React (JavaScript), React Router, Firebase Authentication, FastAPI, SQLAlchemy and MySQL. The React app is on GitHub Pages, the API is on Render, and the database is on Aiven. The Android app is written in Kotlin and Java with Material 3.
+React (JavaScript), React Router, Firebase Authentication, FastAPI, SQLAlchemy and MySQL. The React app is on GitHub Pages, the API is on Render, and the database is on Aiven. The Android app is written in Kotlin and Java with Material 3, and the iPhone app in Swift with SwiftUI.
 
 ## Run it locally
 
@@ -73,8 +86,9 @@ React (JavaScript), React Router, Firebase Authentication, FastAPI, SQLAlchemy a
 - Backend: `python -m pytest tests/` in `backend/`
 - End to end: `.github/workflows/e2e.yml` runs the whole app with MySQL and clicks through it in a browser
 - Android: `./gradlew testDebugUnitTest` in `android/`
+- iPhone: `swift test` in `ios/FittmmCore/` (on a Mac)
 
-GitHub Actions runs all of these on every push, and publishes the site from `main`.
+GitHub Actions runs the website, API and Android tests, and publishes the site from `main`. The iPhone tests run when the `ios-app` branch changes `ios/`, or by hand.
 
 ## Author
 
