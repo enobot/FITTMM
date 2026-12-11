@@ -6,11 +6,11 @@
 
 **Demo video (Android):** [FITTMM_Android_Demo.mp4](FITTMM_Android_Demo.mp4)
 
-FITTMM is a fitness app I made, for the web, Android and iPhone, for planning a training week, logging workouts, and tracking training volume (reps × weight). I wanted something simpler than most workout apps, where the plan comes first and the exercise library is there when you need it. The website keeps its accounts and workouts in the API's database. The Android app signs in with Google and keeps everything on the phone, so the two don't share data. There is also an iPhone app, still in testing, that has no sign-in and keeps everything on the phone.
+FITTMM is a fitness app I made, for the web, Android and iPhone, for planning a training week, logging workouts, and tracking training volume (reps × weight). I wanted something simpler than most workout apps, where the plan comes first and the exercise library is there when you need it. The website keeps its accounts and workouts in the API's database. The Android app signs in with Firebase (email and password, or Google) and keeps everything on the phone, so the two don't share data. There is also an iPhone app, still in testing, that has no sign-in and keeps everything on the phone.
 
 ## Features
 
-- Sign up and log in with Google or email on the website, and with Google on Android
+- Sign up and log in with Google or email on the website, and with Google or email on Android
 - Weekly plan builder: pick your days, then pick exercises for each day
 - Recommend a workout (website): choose muscle growth or strength, focus muscles, days and split, get a week with sets, reps, rest and progression plus the research behind it, then swap or edit it before saving
 - Record workouts set by set, in lb or kg
@@ -23,9 +23,9 @@ FITTMM is a fitness app I made, for the web, Android and iPhone, for planning a 
 
 The Android app in `android/` has the same plan builder, workout recording, volume charts, exercise library, plate calculator and settings, plus a home screen with today's session, a progress chart and a Body card for quick weigh-ins. "Recommend a workout" suggests a cited weekly plan from the same rules as the website (`logic/Recommender.java` mirrors `frontend/src/plan/recommend.js`).
 
-**Accounts and data stay on the phone.** Sign-in and sign-up use the Google account picked on the phone (Android's Credential Manager). The app keeps only that account's email, to tell accounts apart, and its name. Each account's profile, plan, logged workouts, weigh-ins and custom exercises are saved in a JSON file in the app's private storage (`files/accounts/`). Nothing is sent to the FITTMM API, there's no password, and Android's cloud backup is turned off for the app.
+**Sign-in goes through Firebase; data stays on the phone.** Sign-in and sign-up use Firebase Authentication, with an email and password or the Google account picked on the phone (Android's Credential Manager). Firebase holds the email, the password (hashed) or the Google identity, and can send a password reset email. The app keeps only the account's email, to tell accounts apart, and its name. Each account's profile, plan, logged workouts, weigh-ins and custom exercises are saved in a JSON file in the app's private storage (`files/accounts/`). Nothing else is sent to Firebase or the FITTMM API, and Android's cloud backup is turned off for the app.
 
-- Uninstalling the app, or **Delete account** in Settings, erases that data for good. There's no copy anywhere else.
+- Uninstalling the app, or **Delete account** in Settings, erases that data for good. Delete account also deletes the Firebase sign-in first; if Firebase asks for a recent login, nothing is deleted and the app says so. There's no copy anywhere else.
 - Anyone who can unlock the phone can open the app, the same as any other app's local data.
 - The repositories still use the API's paths (`GET /profile`, `PUT /workout/plan`, ...), but `LocalServer.java` answers them on the phone with the same JSON and rules as the FastAPI routes. Its unit tests mirror the server's tests.
 - The 876-exercise library ships inside the app (`app/src/main/assets/exercise_library.json`). It comes from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is public domain (Unlicense), at commit `f00c92c`. Exercise photos still load from that commit on the jsDelivr CDN, and "Watch videos" opens a YouTube search.
@@ -34,7 +34,7 @@ The Android app in `android/` has the same plan builder, workout recording, volu
 Building it:
 
 - Build it in Android Studio, or run `./gradlew assembleDebug` in `android/`.
-- Google sign-in needs the app's OAuth web client ID. Put a `google-services.json` that has one in `android/app/`, and register the app's SHA-1 signing fingerprint for the `com.fittmm.app` Android client in the same Google Cloud project. Without the file, debug builds sign in to a local test account (`test-account@example.com`) so the app can still be tried on an emulator, and release builds show an error instead.
+- Sign-in needs a `google-services.json` from the Firebase project in `android/app/`. In the Firebase console, turn on Email/Password and Google under Authentication > Sign-in method. It also holds the OAuth web client ID for Google, and register the app's SHA-1 signing fingerprint for the `com.fittmm.app` Android client in the same Google Cloud project. Without the file, debug builds sign in to a local test account (`test-account@example.com`) so the app can still be tried on an emulator, and release builds show an error instead. Real Google sign-in needs a phone with a Google account; the emulator image here can't add one.
 - `.github/workflows/android.yml` runs the unit tests and builds a release APK whenever `android/` changes. It reads the `GOOGLE_SERVICES_JSON` secret for the client ID, and the `FITTMM_API_URL` variable for the visit count.
 - `.github/workflows/android-demo.yml` and `demo/android/` record the older demo, which signed in through the Firebase Auth emulator and the API. They haven't been updated for phone-only accounts yet.
 
