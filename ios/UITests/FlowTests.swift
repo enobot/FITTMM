@@ -4,6 +4,7 @@ import XCTest
 @MainActor
 final class FlowTests: XCTestCase {
     private var app: XCUIApplication!
+    private var auditProblems: [String] = []
 
     private var today: String {
         let formatter = DateFormatter()
@@ -160,6 +161,7 @@ final class FlowTests: XCTestCase {
         tab("Settings")
         shot("23-settings-dark")
         try audit("Settings")
+        XCTAssertTrue(auditProblems.isEmpty, auditProblems.joined(separator: "\n"))
     }
 
     // MARK: Helpers
@@ -183,8 +185,11 @@ final class FlowTests: XCTestCase {
                 return true
             }
             // Printed so the build log says which element it was
-            print("error: accessibility on \(screen): \(issue.compactDescription): \(issue.element?.debugDescription.prefix(300) ?? "")")
-            return false
+            let problem = "accessibility on \(screen): \(issue.compactDescription): \(issue.element?.debugDescription.prefix(300) ?? "")"
+            print("error: \(problem)")
+            // Kept for the end, so one run lists every screen's problems
+            auditProblems.append(problem)
+            return true
         }
     }
 

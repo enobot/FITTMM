@@ -68,9 +68,12 @@ struct LibraryView: View {
             Text(exercise.name)
                 .font(.subheadline.bold())
                 .multilineTextAlignment(.leading)
+                // Wraps to more lines instead of being cut off at large text sizes
+                .fixedSize(horizontal: false, vertical: true)
             Text(tags.joined(separator: ", "))
                 .font(.caption)
                 .foregroundStyle(Palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
