@@ -117,6 +117,17 @@ def main():
             if owed >= 1 / 30 or index + 1 == len(shots):
                 kept.append((name, max(owed, 1 / 30)))
                 owed = 0.0
+        for index, (name, duration) in enumerate(kept):
+            screen = Image.open(os.path.join(folder, name)).convert("RGB")
+            width = round(screen.width * PHONE_HEIGHT / screen.height)
+            canvas = card.copy()
+            left, top = 340, (SIZE[1] - PHONE_HEIGHT) // 2
+            ImageDraw.Draw(canvas).rounded_rectangle(
+                [left - 12, top - 12, left + width + 12, top + PHONE_HEIGHT + 12], radius=36, fill=(20, 20, 22))
+            canvas.paste(screen.resize((width, PHONE_HEIGHT), Image.LANCZOS), (left, top))
+            out = os.path.join(folder, f"out{index:06d}.jpg")
+            canvas.save(out, quality=92)
+            entries.append((out, duration))
         if not kept:
             sys.exit(f"Nothing usable was recorded for: {segment['title']}")
         print(f"{segment['title']}: {total} frames, {sum(d for _, d in kept):.1f}s", flush=True)
