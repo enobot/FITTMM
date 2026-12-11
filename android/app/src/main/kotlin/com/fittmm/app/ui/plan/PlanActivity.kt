@@ -2,8 +2,10 @@ package com.fittmm.app.ui.plan
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.fittmm.app.data.Nav
+import com.fittmm.app.data.Week
 import com.fittmm.app.data.WorkoutPlan
 import com.fittmm.app.databinding.ActivityPlanBinding
 import com.fittmm.app.ui.showError
@@ -12,6 +14,8 @@ import java.util.ArrayList
 
 class PlanActivity : AppCompatActivity() {
     private lateinit var binding: ActivityPlanBinding
+    private lateinit var splitSection: SplitSection
+    private val splitVm: SplitViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,32 +24,40 @@ class PlanActivity : AppCompatActivity() {
         binding.backBar.screenTitle.text = "Create a plan"
         wireBack(binding.backBar.backButton)
         binding.continueButton.setOnClickListener { goNext() }
+        splitSection = SplitSection(this, binding.splitSection, splitVm.setup, ::tickedDays)
+        dayBoxes().forEach { box -> box.setOnCheckedChangeListener { _, _ -> splitSection.renderSuggestion() } }
+        splitSection.render()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The ticked days are restored after onCreate
+        splitSection.renderSuggestion()
+    }
+
+    /** Sunday first, the same order as Week.DAYS. */
+    private fun dayBoxes() = listOf(
+        binding.daySunday, binding.dayMonday, binding.dayTuesday, binding.dayWednesday,
+        binding.dayThursday, binding.dayFriday, binding.daySaturday
+    )
+
+    private fun tickedDays(): List<String> =
+        dayBoxes().mapIndexedNotNull { index, box -> Week.DAYS[index].takeIf { box.isChecked } }
+
     private fun goNext() {
-        val chosen = listOf(
-            binding.daySunday to "Sunday",
-            binding.dayMonday to "Monday",
-            binding.dayTuesday to "Tuesday",
-            binding.dayWednesday to "Wednesday",
-            binding.dayThursday to "Thursday",
-            binding.dayFriday to "Friday",
-            binding.daySaturday to "Saturday"
-        )
-        val plan = WorkoutPlan()
-        plan.name = binding.planNameInput.text?.toString()?.trim().orEmpty().ifEmpty { "My plan" }
-        plan.description = binding.planNotesInput.text?.toString()?.trim().orEmpty()
-        var any = false
-        for ((box, day) in chosen) {
-            if (box.isChecked) {
-                any = true
-                plan.days[day] = ArrayList()
-            }
-        }
-        if (!any) {
+        val days = tickedDays()
+        if (days.isEmpty()) {
             binding.errorText.showError("Pick at least one training day.")
             return
         }
+        if (splitVm.setup.preview(days)?.ready == false) {
+            binding.errorText.showError("Tick at least one muscle for each day.")
+            return
+        }
+        val plan = WorkoutPlan()
+        plan.description = binding.planNotesInput.text?.toString()?.trim().orEmpty()
+        days.forEach { plan.days[it] = ArrayList() }
+        splitVm.setup.fill(plan, binding.planNameInput.text?.toString().orEmpty())
         binding.errorText.showError(null)
         startActivity(
             Intent(this, ExerciseListActivity::class.java)

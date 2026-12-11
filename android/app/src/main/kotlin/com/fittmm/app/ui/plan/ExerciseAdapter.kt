@@ -25,6 +25,11 @@ class ExerciseAdapter(
         notifyDataSetChanged()
     }
 
+    /** Keeps rows that are rebound later in step with a tick, without redrawing now. */
+    fun setSelected(selectedNames: Collection<String>) {
+        selected = selectedNames.map { it.lowercase() }.toSet()
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_exercise, parent, false)
         return Holder(view)

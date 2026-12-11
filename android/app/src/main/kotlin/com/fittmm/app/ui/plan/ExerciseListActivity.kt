@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.fittmm.app.data.Catalog
 import com.fittmm.app.data.Exercise
@@ -25,6 +26,7 @@ class ExerciseListActivity : AppCompatActivity() {
     private val vm: DraftViewModel by viewModels()
     private val repo = FittmmRepository()
     private val adapter = ExerciseAdapter { exercise, checked -> toggle(exercise, checked) }
+    private val picks = SelectedAdapter { name -> remove(name) }
     private val reviewLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -48,7 +50,8 @@ class ExerciseListActivity : AppCompatActivity() {
         binding.backBar.screenTitle.text = "Exercises"
         wireBack(binding.backBar.backButton)
         binding.exerciseList.layoutManager = LinearLayoutManager(this)
-        binding.exerciseList.adapter = adapter
+        // The day's picks scroll with the catalog, so a long list doesn't squeeze it
+        binding.exerciseList.adapter = ConcatAdapter(picks, adapter)
         binding.searchInput.doAfterTextChanged {
             vm.query = it?.toString().orEmpty()
             renderExercises()
@@ -131,6 +134,7 @@ class ExerciseListActivity : AppCompatActivity() {
                 vm.day = day
                 renderDays()
                 renderExercises()
+                binding.exerciseList.scrollToPosition(0)
             })
         }
     }
@@ -188,6 +192,7 @@ class ExerciseListActivity : AppCompatActivity() {
             nameOk && partOk
         }
         val selected = vm.plan.days[vm.day] ?: emptyList()
+        picks.submit(vm.day, selected)
         adapter.submit(visible, selected)
         binding.emptyCatalog.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
         if (visible.isEmpty()) {
@@ -205,6 +210,18 @@ class ExerciseListActivity : AppCompatActivity() {
             current.removeAll { it.equals(exercise.name, true) }
         }
         vm.plan.days[vm.day] = current
+        adapter.setSelected(current)
+        // A new row above the first one would otherwise appear out of sight
+        val atTop = !binding.exerciseList.canScrollVertically(-1)
+        picks.submit(vm.day, current)
+        if (atTop) binding.exerciseList.scrollToPosition(0)
+    }
+
+    private fun remove(name: String) {
+        val current = ArrayList(vm.plan.days[vm.day] ?: emptyList())
+        current.removeAll { it.equals(name, true) }
+        vm.plan.days[vm.day] = current
+        renderExercises()
     }
 
     private fun addToDay(exercise: Exercise) {
