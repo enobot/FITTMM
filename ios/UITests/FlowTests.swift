@@ -175,10 +175,11 @@ final class FlowTests: XCTestCase {
         // A screen still sliding in reads as low contrast
         Thread.sleep(forTimeInterval: 2)
         let window = app.windows.firstMatch.frame
+        let tabBar = app.tabBars.firstMatch.frame.minY
         try app.performAccessibilityAudit { issue in
-            // A chip scrolled half off the side can't have its contrast measured
+            // Contrast can't be measured on something scrolled off a side or behind the tab bar
             if issue.auditType == .contrast, let frame = issue.element?.frame,
-               frame.minX < window.minX || frame.maxX > window.maxX {
+               frame.minX < window.minX || frame.maxX > window.maxX || frame.maxY > tabBar {
                 return true
             }
             // Printed so the build log says which element it was
@@ -256,6 +257,8 @@ final class FlowTests: XCTestCase {
     }
 
     private func tab(_ name: String) {
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "The keyboard still covers the \(name) tab")
         app.tabBars.buttons[name].tap()
     }
 

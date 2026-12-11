@@ -1,5 +1,6 @@
 import FittmmCore
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
@@ -113,6 +114,8 @@ struct SettingsView: View {
             profileNote = ("Enter your first name.", false)
             return
         }
+        // The number pad has no return key, and it covers the tab bar until it's closed
+        hideKeyboard()
         saving = true
         Task {
             let today = model.today
@@ -137,6 +140,7 @@ struct SettingsView: View {
         let pounds = Units.toPounds(typed, metric: metric)
         let date = Day.iso(Day.today(logDate))
         let shown = Units.weightText(pounds, metric: metric)
+        hideKeyboard()
         saving = true
         Task {
             let today = model.today
@@ -148,6 +152,10 @@ struct SettingsView: View {
             weightNote = (problem ?? "Logged \(shown) for \(date).", problem == nil)
             saving = false
         }
+    }
+
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     private func delete(_ entry: WeightEntry) {
