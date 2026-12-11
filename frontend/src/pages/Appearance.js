@@ -96,7 +96,7 @@ function PaletteCard({ palette, theme, active, locked, onApply, children }) {
         <li className="app-card">
             <div className="app-card-head">
                 <strong>{palette.name}</strong>
-                {active ? <span className="app-in-use">In use</span> : null}
+                {active && readable ? <span className="app-in-use">In use</span> : null}
             </div>
             <Swatches set={palette[theme]} />
             <div className="app-actions">
@@ -105,7 +105,7 @@ function PaletteCard({ palette, theme, active, locked, onApply, children }) {
                     className="f-btn f-btn--quiet"
                     aria-label={`Apply ${palette.name}`}
                     aria-describedby={readable ? undefined : reason}
-                    disabled={locked || active || !readable}
+                    disabled={locked || !readable || active}
                     onClick={onApply}
                 >
                     Apply
@@ -114,7 +114,7 @@ function PaletteCard({ palette, theme, active, locked, onApply, children }) {
             </div>
             {readable ? null : (
                 <p id={reason} className="app-note">
-                    Its text is too hard to read on its background, so it can't be applied.
+                    Its text is too hard to read, so it can't be applied.
                 </p>
             )}
         </li>

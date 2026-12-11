@@ -83,3 +83,9 @@ test("applying is blocked only when body text is under 3:1", () => {
     expect(canApply(made)).toBe(true);
     expect(canApply({ ...made, dark: { ...made.dark, text: made.dark.background } })).toBe(false);
 });
+
+// Most text sits on cards, which use the surface color
+test("a palette with unreadable text on the surface can't be applied", () => {
+    const made = generatePalette("#1F4FBF");
+    expect(canApply({ ...made, light: { ...made.light, surface: made.light.text } })).toBe(false);
+});

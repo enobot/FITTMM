@@ -1,6 +1,7 @@
 // One store for how the site looks. Pages read it through useTheme(), and it is
 // the only code that touches the theme on <html>.
 import { useSyncExternalStore } from "react";
+import { canApply } from "./appearance/contrast";
 import { DEFAULT_ID, emptyDocument, parseDocument, setMode as setDocumentMode } from "./appearance/document";
 import { deriveTokens } from "./appearance/palette";
 import { PRESETS } from "./appearance/presets";
@@ -62,7 +63,9 @@ function persist() {
 
 function activePalette(doc) {
     if (doc.activePaletteId === DEFAULT_ID) return null;
-    return [...PRESETS, ...doc.palettes].find((p) => p.id === doc.activePaletteId) || null;
+    const chosen = [...PRESETS, ...doc.palettes].find((p) => p.id === doc.activePaletteId);
+    // A synced copy never went past the Apply button, so I check it here too
+    return chosen && canApply(chosen) ? chosen : null;
 }
 
 /** Puts the current choice on the page, then tells every component that reads it. */

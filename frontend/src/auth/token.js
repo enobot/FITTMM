@@ -23,3 +23,13 @@ export async function currentToken() {
     }
     return localStorage.getItem("token");
 }
+
+/**
+ * A token for one particular account, or null once Firebase has another one
+ * signed in. Without this, one account's saved data could be sent as another's.
+ */
+export async function tokenFor(uid) {
+    const { auth } = await getFirebase();
+    if (auth.currentUser?.uid !== uid) return null;
+    return auth.currentUser.getIdToken();
+}

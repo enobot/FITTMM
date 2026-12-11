@@ -1,4 +1,5 @@
 import { getProfile } from "../api/accountApi";
+import { tokenFor } from "./token";
 
 // A fake Firebase where I control whether it's set up, whether it loads, and
 // which token the signed-in user hands back. Plain values instead of jest.fn()
@@ -14,7 +15,7 @@ jest.mock("./firebase", () => ({
     getFirebase: () => {
         if (mockState.loadFails) return Promise.reject(new Error("offline"));
         return Promise.resolve({
-            auth: { currentUser: { getIdToken: () => Promise.resolve(mockState.freshToken) } },
+            auth: { currentUser: { uid: "abc", getIdToken: () => Promise.resolve(mockState.freshToken) } },
         });
     },
 }));
@@ -59,4 +60,9 @@ test("TC-F41: without Firebase settings, the saved token is sent as before", asy
     mockState.configured = false;
     await getProfile();
     expect(sentHeaders.Authorization).toBe("Bearer expired-token");
+});
+
+test("a token is only handed out for the account that was asked for", async () => {
+    await expect(tokenFor("abc")).resolves.toBe("fresh-token");
+    await expect(tokenFor("someone-else")).resolves.toBeNull();
 });

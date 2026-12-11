@@ -136,3 +136,17 @@ test("the page is marked while a custom palette is on", () => {
     setUser(null);
     expect(root).not.toHaveAttribute("data-palette");
 });
+
+// A synced or hand-edited copy never went past the Apply button
+test("an unreadable palette in use falls back to the default look", () => {
+    initTheme();
+    setUser(7);
+    useCustomPalette();
+    update((doc) => {
+        const [palette] = doc.palettes;
+        const light = { ...palette.light, surface: palette.light.text };
+        return { ...doc, palettes: [{ ...palette, light }] };
+    });
+    expect(root.getAttribute("style")).toBeFalsy();
+    expect(root).not.toHaveAttribute("data-palette");
+});

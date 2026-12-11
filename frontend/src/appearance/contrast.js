@@ -54,5 +54,6 @@ export function checkContrast(set, mode) {
 }
 
 export function canApply(palette) {
-    return ["light", "dark"].every((mode) => contrastRatio(palette[mode].text, palette[mode].background) >= 3);
+    return ["light", "dark"].every((mode) =>
+        BEHIND.every((place) => contrastRatio(palette[mode].text, palette[mode][place]) >= 3));
 }

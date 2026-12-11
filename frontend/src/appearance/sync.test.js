@@ -4,7 +4,12 @@ import { addPalette, emptyDocument, setActive } from "./document";
 import { generatePalette } from "./palette";
 import { getSyncStatus, startSync, syncNow } from "./sync";
 
-jest.mock("../auth/token", () => ({ currentToken: () => Promise.resolve("token") }));
+// Which account Firebase has signed in, as the token helper would see it
+let mockSignedIn = null;
+jest.mock("../auth/token", () => ({
+    currentToken: () => Promise.resolve(`token-${mockSignedIn}`),
+    tokenFor: (uid) => Promise.resolve(uid === mockSignedIn ? `token-${uid}` : null),
+}));
 
 const OLD = "2026-01-01T00:00:00Z";
 const realFetch = global.fetch;
@@ -15,7 +20,9 @@ let stop = () => {};
 function fakeServer() {
     const state = { revision: 0, document: null, puts: 0, status: null, beforeReply: null };
     const reply = (status, body) => ({ ok: status < 300, status, text: () => Promise.resolve(JSON.stringify(body)) });
+    state.tokens = [];
     global.fetch = async (url, options) => {
+        state.tokens.push(options.headers.Authorization);
         if (state.status === "offline") throw new TypeError("Failed to fetch");
         if (state.status) return reply(state.status, { detail: "nope" });
         if (options.method !== "PUT") return reply(200, { revision: state.revision, document: state.document });
@@ -44,7 +51,8 @@ const other = (name) => addPalette(emptyDocument(), { name, ...generatePalette("
 const signIn = async (id) => {
     stop();
     setUser(id);
-    stop = startSync(id);
+    mockSignedIn = `uid-${id}`;
+    stop = startSync(id, mockSignedIn);
     return syncNow();
 };
 
@@ -191,7 +199,7 @@ test("restarting sync during a save does not run a second one beside it", async 
     const first = syncNow();
     await settle();
     stop();
-    stop = startSync(7);
+    stop = startSync(7, "uid-7");
     await settle();
     expect(server.puts).toBe(2);
     release();
@@ -210,7 +218,8 @@ test("a finished run for the previous account does not let the new one overlap",
     const releaseNew = holdNextSave();
     stop();
     setUser(8);
-    stop = startSync(8);
+    mockSignedIn = "uid-8";
+    stop = startSync(8, mockSignedIn);
     await settle();
     releaseOld();
     await old;
@@ -233,4 +242,45 @@ test("a replaced palette is still reported after a later sync", async () => {
     expect(getSyncStatus().overwritten).toEqual(["Older edit"]);
     await syncNow();
     expect(getSyncStatus().overwritten).toEqual(["Older edit"]);
+});
+
+// Firebase can switch accounts before the page has caught up
+test("nothing is sent once another account is signed in", async () => {
+    await signIn(7);
+    add("Private");
+    mockSignedIn = "uid-8";
+    server.tokens = [];
+    await syncNow();
+    expect(server.tokens).toEqual([]);
+    expect(getState().record.dirty).toBe(true);
+});
+
+test("both halves of a round trip use the same account's token", async () => {
+    await signIn(7);
+    add("Private");
+    server.tokens = [];
+    server.beforeReply = () => {};
+    const sending = syncNow();
+    const stored = global.fetch;
+    global.fetch = (url, options) => {
+        const answer = stored(url, options);
+        mockSignedIn = "uid-8";
+        return answer;
+    };
+    await sending;
+    expect(new Set(server.tokens)).toEqual(new Set(["Bearer token-uid-7"]));
+});
+
+test("a newer saved format shows the default look but keeps the local copy", async () => {
+    await signIn(7);
+    server.status = "offline";
+    add("Unsent");
+    await syncNow();
+    server.status = null;
+    server.revision += 1;
+    server.document = { schemaVersion: 2 };
+    await syncNow();
+    expect(document.documentElement.style.getPropertyValue("--action")).toBe("");
+    expect(getState().document.palettes).toEqual([]);
+    expect(localStorage.getItem("fittmm_appearance:7")).toContain("Unsent");
 });

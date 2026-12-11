@@ -22,8 +22,8 @@ function detailMessage(data, fallback) {
 }
 
 /** JSON request with the signed-in user's token. */
-export async function apiRequest(path, { method = "GET", body, timeoutMs } = {}) {
-  const token = await currentToken();
+export async function apiRequest(path, { method = "GET", body, timeoutMs, token: given } = {}) {
+  const token = given || (await currentToken());
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -58,9 +58,9 @@ export const updateProfile = (changes) =>
     method: "PATCH",
     body: changes.weight != null ? { ...changes, recorded_on: localDateString() } : changes,
   });
-export const getAppearance = () => apiRequest("/appearance");
-export const saveAppearance = (baseRevision, document) =>
-  apiRequest("/appearance", { method: "PUT", body: { baseRevision, document } });
+export const getAppearance = (token) => apiRequest("/appearance", { token });
+export const saveAppearance = (baseRevision, document, token) =>
+  apiRequest("/appearance", { method: "PUT", body: { baseRevision, document }, token });
 export const listWeights = () => apiRequest("/profile/weights");
 export const addWeight = (weight, recordedOn) =>
   apiRequest("/profile/weights", {

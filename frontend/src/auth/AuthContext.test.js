@@ -54,6 +54,7 @@ test("refreshing the signed-in user does not restart sync", async () => {
     await act(() => auth.refresh());
 
     expect(auth.user).not.toBe(before);
+    expect(startSync).toHaveBeenCalledWith(7, "abc");
     expect(startSync).toHaveBeenCalledTimes(1);
     expect(stop).not.toHaveBeenCalled();
 });
