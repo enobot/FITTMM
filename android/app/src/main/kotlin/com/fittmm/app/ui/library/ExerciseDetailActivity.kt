@@ -4,79 +4,129 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.Gravity
-import android.view.View
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import coil.load
-import com.fittmm.app.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.fittmm.app.data.Catalog
 import com.fittmm.app.data.ExerciseDetail
 import com.fittmm.app.data.FittmmRepository
-import com.fittmm.app.databinding.ActivityExerciseDetailBinding
-import com.fittmm.app.ui.dp
+import com.fittmm.app.ui.BackBar
+import com.fittmm.app.ui.ErrorText
+import com.fittmm.app.ui.ScreenColumn
 import com.fittmm.app.ui.requireSignedIn
-import com.fittmm.app.ui.showError
-import com.fittmm.app.ui.wireBack
+import com.fittmm.app.ui.theme.FittmmTheme
 import java.text.NumberFormat
 import java.util.Locale
 
 /** Photos, tutorial videos to pick from, steps, form pointers and muscles for one exercise. */
 class ExerciseDetailActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityExerciseDetailBinding
     private val repo = FittmmRepository()
-    private var searchUrl = ""
+    private var id = -1L
+    private var detail by mutableStateOf<ExerciseDetail?>(null)
+    private var error by mutableStateOf<String?>(null)
+    private var videos by mutableStateOf<ExerciseDetail.VideoSearch?>(null)
+    private var videoStatus by mutableStateOf("")
+    private var query by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityExerciseDetailBinding.inflate(layoutInflater)
-        setContentView(binding.root)
         if (!requireSignedIn(repo)) return
-        binding.backBar.screenTitle.text = "Exercise"
-        wireBack(binding.backBar.backButton)
-        val id = intent.getLongExtra(ID, -1)
-        binding.videoSearchButton.setOnClickListener { search() }
-        binding.youtubeButton.setOnClickListener { if (searchUrl.isNotEmpty()) open(searchUrl) }
-        binding.youtubeButton.visibility = View.GONE
+        id = intent.getLongExtra(ID, -1)
+        setContent {
+            FittmmTheme {
+                ScreenColumn {
+                    BackBar("Exercise") { onBackPressedDispatcher.onBackPressed() }
+                    detail?.let { Content(it) }
+                    ErrorText(error, Modifier.padding(top = 8.dp))
+                }
+            }
+        }
         if (id < 0) {
-            binding.errorText.showError("That exercise doesn't exist.")
+            error = "That exercise doesn't exist."
             return
         }
-        load(id)
+        load()
     }
 
-    private fun load(id: Long) {
-        repo.loadExerciseDetail(id, object : FittmmRepository.ValueCallback<ExerciseDetail> {
-            override fun onSuccess(value: ExerciseDetail?) {
-                if (isDestroyed || value == null) return
-                bind(value)
-                loadVideos(id)
-            }
-
-            override fun onError(message: String) {
-                if (!isDestroyed) binding.errorText.showError(message)
-            }
-        })
-    }
-
-    private fun bind(detail: ExerciseDetail) {
+    @Composable
+    private fun Content(detail: ExerciseDetail) {
         val ex = detail.exercise
-        binding.titleText.text = ex.name
-        binding.tagsText.text = listOf(ex.bodyPart, ex.equipment, ex.level, ex.category)
-            .filter { it.isNotEmpty() }
-            .joinToString(", ") { Catalog.label(it) }
+        val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(ex.name, style = MaterialTheme.typography.displayMedium)
+        Text(
+            listOf(ex.bodyPart, ex.equipment, ex.level, ex.category)
+                .filter { it.isNotEmpty() }.joinToString(", ") { Catalog.label(it) },
+            color = secondary, modifier = Modifier.padding(top = 4.dp),
+        )
         val images = ex.images.ifEmpty { listOfNotNull(ex.image.takeIf { it.isNotEmpty() }) }
-        binding.photoStart.visibility = if (images.isEmpty()) View.GONE else View.VISIBLE
-        binding.photoEnd.visibility = if (images.size < 2) View.GONE else View.VISIBLE
-        images.getOrNull(0)?.let { binding.photoStart.load(it) { crossfade(true) } }
-        images.getOrNull(1)?.let { binding.photoEnd.load(it) { crossfade(true) } }
+        if (images.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Photo(images[0], "Starting position")
+                if (images.size >= 2) Photo(images[1], "Finishing position") else androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            }
+        }
 
-        // The steps really are a sequence, so they're numbered; pointers aren't
-        binding.stepsText.text = detail.instructions.mapIndexed { i, step -> "${i + 1}. $step" }.joinToString("\n\n")
-        binding.tipsText.text = detail.tips.joinToString("\n\n") { "• $it" }
+        Section("Watch how it's done")
+        Text(videoStatus, color = secondary, modifier = Modifier.padding(top = 4.dp))
+        val result = videos
+        result?.videos?.forEach { VideoRow(it) }
+        if (result?.configured == true) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    query, { query = it }, label = { Text("Search tutorial videos") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { search() }),
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(onClick = { search() }, modifier = Modifier.padding(start = 8.dp)) { Text("Search") }
+            }
+        }
+        if (!result?.searchUrl.isNullOrEmpty()) {
+            TextButton(onClick = { open(result!!.searchUrl) }) {
+                Text(if (result.configured) "See all results on YouTube" else "Search YouTube for this exercise")
+            }
+        }
+
+        if (detail.instructions.isNotEmpty()) {
+            Section("Step by step")
+            Body(detail.instructions.mapIndexed { i, step -> "${i + 1}. $step" }.joinToString("\n\n"))
+        }
+        if (detail.tips.isNotEmpty()) {
+            Section("Form pointers")
+            Body(detail.tips.joinToString("\n\n") { "• $it" })
+        }
         val muscles = buildString {
             if (ex.primaryMuscles.isNotEmpty()) append("Main: ").append(ex.primaryMuscles.joinToString(", ") { Catalog.label(it) })
             if (detail.secondaryMuscles.isNotEmpty()) {
@@ -84,92 +134,96 @@ class ExerciseDetailActivity : AppCompatActivity() {
                 append("Also: ").append(detail.secondaryMuscles.joinToString(", ") { Catalog.label(it) })
             }
         }
-        binding.musclesText.text = muscles
-        listOf(binding.stepsTitle to detail.instructions, binding.tipsTitle to detail.tips).forEach { (title, list) ->
-            title.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+        if (muscles.isNotEmpty()) {
+            Section("Muscles worked")
+            Body(muscles)
         }
-        binding.musclesTitle.visibility = if (muscles.isEmpty()) View.GONE else View.VISIBLE
-        binding.videoQuery.setText(detail.videoQuery)
+        Text(
+            "Photos and instructions from free-exercise-db, released into the public domain.",
+            color = secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 24.dp),
+        )
     }
 
-    private fun loadVideos(id: Long) {
-        binding.videoStatus.text = "Finding tutorial videos..."
-        repo.loadExerciseVideos(id, videosCallback())
+    @Composable
+    private fun RowScope.Photo(url: String, description: String) {
+        AsyncImage(
+            url, description, contentScale = ContentScale.Crop,
+            modifier = Modifier.weight(1f).height(140.dp).background(Color.White).clipToBounds(),
+        )
+    }
+
+    @Composable
+    private fun Section(title: String) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 24.dp))
+    }
+
+    @Composable
+    private fun Body(text: String) {
+        Text(text, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+
+    @Composable
+    private fun VideoRow(video: ExerciseDetail.Video) {
+        val meta = mutableListOf(video.channel)
+        if (video.durationSeconds >= 0) meta.add(duration(video.durationSeconds))
+        if (video.viewCount >= 0) meta.add("${compact(video.viewCount)} views")
+        Row(
+            Modifier.fillMaxWidth().clickable { open(video.watchUrl()) }.padding(vertical = 8.dp)
+                .semantics { contentDescription = "Play ${video.title} on YouTube" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AsyncImage(video.thumbnail, null, contentScale = ContentScale.Crop, modifier = Modifier.width(128.dp).height(72.dp))
+            Text(
+                "${video.title}\n${meta.joinToString(", ")}", maxLines = 4,
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
+            )
+        }
+    }
+
+    private fun load() {
+        repo.loadExerciseDetail(id, object : FittmmRepository.ValueCallback<ExerciseDetail> {
+            override fun onSuccess(value: ExerciseDetail?) {
+                if (isDestroyed || value == null) return
+                detail = value
+                query = value.videoQuery
+                videoStatus = "Finding tutorial videos..."
+                repo.loadExerciseVideos(id, videosCallback())
+            }
+
+            override fun onError(message: String) {
+                if (!isDestroyed) error = message
+            }
+        })
     }
 
     private fun search() {
-        val query = binding.videoQuery.text?.toString()?.trim().orEmpty()
-        if (query.length < 2) return
-        binding.videoStatus.text = "Searching..."
-        repo.searchVideos(query, videosCallback())
+        val text = query.trim()
+        if (text.length < 2) return
+        videoStatus = "Searching..."
+        repo.searchVideos(text, videosCallback())
     }
 
     private fun videosCallback() = object : FittmmRepository.ValueCallback<ExerciseDetail.VideoSearch> {
         override fun onSuccess(value: ExerciseDetail.VideoSearch?) {
-            if (!isDestroyed && value != null) bindVideos(value)
+            if (isDestroyed || value == null) return
+            videos = value
+            videoStatus = when {
+                !value.configured -> "How-to videos for this exercise open in YouTube."
+                value.videos.isEmpty() -> value.error.ifEmpty { "No videos found. Try different words." }
+                else -> value.error.ifEmpty { "Pick a video. It opens in YouTube." }
+            }
         }
 
         override fun onError(message: String) {
-            if (!isDestroyed) binding.videoStatus.text = message
+            if (!isDestroyed) videoStatus = message
         }
-    }
-
-    private fun bindVideos(result: ExerciseDetail.VideoSearch) {
-        searchUrl = result.searchUrl
-        binding.youtubeButton.visibility = if (searchUrl.isEmpty()) View.GONE else View.VISIBLE
-        binding.videoList.removeAllViews()
-        binding.videoSearchRow.visibility = if (result.configured) View.VISIBLE else View.GONE
-        when {
-            !result.configured -> {
-                binding.videoStatus.text = "How-to videos for this exercise open in YouTube."
-                binding.youtubeButton.text = "Search YouTube for this exercise"
-            }
-            result.videos.isEmpty() -> {
-                binding.videoStatus.text = result.error.ifEmpty { "No videos found. Try different words." }
-            }
-            else -> {
-                binding.videoStatus.text = result.error.ifEmpty { "Pick a video. It opens in YouTube." }
-                binding.youtubeButton.text = "See all results on YouTube"
-                result.videos.forEach { binding.videoList.addView(videoRow(it)) }
-            }
-        }
-    }
-
-    private fun videoRow(video: ExerciseDetail.Video): View {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, dp(8))
-            isClickable = true
-            isFocusable = true
-            setBackgroundResource(android.R.drawable.list_selector_background)
-            contentDescription = "Play ${video.title} on YouTube"
-            setOnClickListener { open(video.watchUrl()) }
-        }
-        row.addView(ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(128), dp(72))
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            load(video.thumbnail) { crossfade(true) }
-        })
-        val meta = mutableListOf(video.channel)
-        if (video.durationSeconds >= 0) meta.add(duration(video.durationSeconds))
-        if (video.viewCount >= 0) meta.add("${compact(video.viewCount)} views")
-        row.addView(TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(12)
-            }
-            text = "${video.title}\n${meta.joinToString(", ")}"
-            maxLines = 4
-            setTextColor(ContextCompat.getColor(context, R.color.text))
-        })
-        return row
     }
 
     private fun open(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (missing: ActivityNotFoundException) {
-            binding.videoStatus.text = "No app on this phone can open YouTube links."
+            videoStatus = "No app on this phone can open YouTube links."
         }
     }
 
