@@ -86,7 +86,7 @@ def main():
                 continue
             try:
                 times = frame_times(path)
-                subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vsync", "0", "-q:v", "2",
+                subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", "settb=1/30,setpts=N", "-fps_mode", "passthrough", "-q:v", "2",
                                 os.path.join(folder, f"raw{take:02d}-%06d.jpg")], check=True)
             except subprocess.CalledProcessError as error:
                 print(f"{recording}: couldn't be read, skipped ({error.stderr})", flush=True)
