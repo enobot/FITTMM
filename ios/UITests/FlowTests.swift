@@ -174,7 +174,13 @@ final class FlowTests: XCTestCase {
     private func audit(_ screen: String) throws {
         // A screen still sliding in reads as low contrast
         Thread.sleep(forTimeInterval: 2)
+        let window = app.windows.firstMatch.frame
         try app.performAccessibilityAudit { issue in
+            // A chip scrolled half off the side can't have its contrast measured
+            if issue.auditType == .contrast, let frame = issue.element?.frame,
+               frame.minX < window.minX || frame.maxX > window.maxX {
+                return true
+            }
             // Printed so the build log says which element it was
             print("error: accessibility on \(screen): \(issue.compactDescription): \(issue.element?.debugDescription.prefix(300) ?? "")")
             return false
@@ -198,22 +204,25 @@ final class FlowTests: XCTestCase {
         var swipes = 0
         while !(element.exists && element.isHittable) && swipes < 30 {
             if element.exists && !element.frame.isEmpty {
-                // Slowly toward it, so it isn't flung past
-                if element.frame.midY < app.frame.midY {
-                    app.swipeDown(velocity: .slow)
-                } else {
-                    app.swipeUp(velocity: .slow)
-                }
-            } else if swipes < 15 {
-                // Not on screen yet: down the page first, then back up
-                app.swipeUp(velocity: .slow)
+                // Toward it, a short way at a time so it isn't flung past
+                drag(down: element.frame.midY > app.frame.height * 0.4)
             } else {
-                app.swipeDown(velocity: .slow)
+                // Not on screen yet: down the page first, then back up
+                drag(down: swipes < 15)
             }
             swipes += 1
         }
-        let place = element.exists ? "at \(element.frame) of \(app.frame)" : "not found"
+        let keyboard = app.keyboards.firstMatch.exists ? "keyboard at \(app.keyboards.firstMatch.frame)" : "no keyboard"
+        let place = element.exists ? "at \(element.frame) of \(app.frame), \(keyboard)" : "not found, \(keyboard)"
         XCTAssertTrue(element.exists && element.isHittable, "Can't reach \(element), \(place)")
+    }
+
+    /// Moves the page by dragging its left margin, above where the keyboard would be and clear of
+    /// any control. "Down" means further down the page.
+    private func drag(down: Bool) {
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3))
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.52))
+        (down ? lower : upper).press(forDuration: 0.05, thenDragTo: down ? upper : lower)
     }
 
     private func element(containing text: String) -> XCUIElement {
