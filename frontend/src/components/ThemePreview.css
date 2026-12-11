@@ -1,0 +1,77 @@
+.prev {
+    padding: var(--space-4);
+    background: var(--concrete);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-m);
+}
+
+.prev-card {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-m);
+}
+
+.prev-title {
+    font-size: var(--step-3);
+}
+
+.prev-soft {
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+}
+
+.prev-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.prev .f-btn {
+    cursor: default;
+}
+
+.prev-link {
+    color: var(--action);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.prev-input {
+    display: flex;
+    align-items: center;
+    color: var(--ink-faint);
+}
+
+.prev .f-alert {
+    margin: 0;
+}
+
+.prev-goal {
+    height: 10px;
+    background: var(--concrete-deep);
+    border-radius: 999px;
+}
+
+.prev-goal span {
+    display: block;
+    width: 65%;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+}
+
+.prev-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    height: 60px;
+}
+
+.prev-chart span {
+    flex: 1;
+}

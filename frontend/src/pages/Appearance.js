@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import TopNav from "../components/TopNav";
 import ModeChoice from "../components/ModeChoice";
 import ConfirmDialog from "../components/ConfirmDialog";
+import PaletteEditor from "../components/PaletteEditor";
 import {
     COLOR_KEYS,
     DEFAULT_ID,
     MAX_NAME_LENGTH,
     MAX_PALETTES,
+    addPalette,
     deletePalette,
     duplicatePalette,
     restoreDefaults,
@@ -30,6 +32,9 @@ const SYNC_MESSAGES = {
 };
 
 const now = () => new Date().toISOString();
+
+// A new palette starts from the default look, with its dark colors following
+const blank = () => ({ name: "", ...DEFAULT_SETS, generated: "dark" });
 
 function Swatches({ set }) {
     return (
@@ -121,6 +126,7 @@ function Appearance() {
     const sync = useSyncExternalStore(subscribeSync, getSyncStatus);
     const [renaming, setRenaming] = useState(null);
     const [asking, setAsking] = useState(null); // "restore" or a palette to delete
+    const [editing, setEditing] = useState(null); // "new" or the palette being edited
     const close = useCallback(() => setAsking(null), []);
 
     // Without the account's record, or with a newer one, nothing here would be kept
@@ -128,6 +134,21 @@ function Appearance() {
     const full = document.palettes.length >= MAX_PALETTES;
     const isActive = (id) => document.activePaletteId === id;
     const apply = (id) => update((doc) => setActive(doc, id, now()));
+
+    const savePalette = ({ name, light, dark, generated }) => {
+        const changes = { name, light, dark, generated };
+        // Saving the palette on screen changes the page at once
+        if (editing !== "new" && isActive(editing.id) && !canApply(changes)) {
+            throw new Error("This palette is in use and its text would be too hard to read. Fix the text color first.");
+        }
+        update((doc) =>
+            // Another device may have deleted it while I was editing, so I keep my work as a new one
+            doc.palettes.some((p) => p.id === editing.id)
+                ? updatePalette(doc, editing.id, changes, now())
+                : addPalette(doc, changes, now())
+        );
+        setEditing(null);
+    };
 
     const messages = [
         !record && "Your account's settings haven't loaded yet, so palettes can't be changed.",
@@ -194,6 +215,26 @@ function Appearance() {
                             You can save {MAX_PALETTES} palettes. Delete one to add another.
                         </p>
                     ) : null}
+                    {editing ? (
+                        <PaletteEditor
+                            key={editing === "new" ? "new" : editing.id}
+                            palette={editing === "new" ? blank() : editing}
+                            startMode={theme}
+                            onSave={savePalette}
+                            onCancel={() => setEditing(null)}
+                        />
+                    ) : (
+                        <p>
+                            <button
+                                type="button"
+                                className="f-btn f-btn--primary"
+                                disabled={locked || full}
+                                onClick={() => setEditing("new")}
+                            >
+                                New palette
+                            </button>
+                        </p>
+                    )}
                     <ul className="app-cards">
                         {document.palettes.map((palette) => (
                             <PaletteCard
@@ -204,6 +245,15 @@ function Appearance() {
                                 locked={locked}
                                 onApply={() => apply(palette.id)}
                             >
+                                <button
+                                    type="button"
+                                    className="f-link"
+                                    aria-label={`Edit ${palette.name}`}
+                                    disabled={locked}
+                                    onClick={() => setEditing(palette)}
+                                >
+                                    Edit
+                                </button>
                                 <button
                                     type="button"
                                     className="f-link"

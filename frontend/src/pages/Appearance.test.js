@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -172,4 +172,43 @@ test("every control has a name and can be reached with the keyboard", () => {
     button("Duplicate Morning run").focus();
     userEvent.keyboard("{enter}");
     expect(names()).toHaveLength(2);
+});
+
+test("a new palette is saved from the editor, then edited", () => {
+    show();
+    userEvent.click(button("New palette"));
+    userEvent.type(screen.getByRole("textbox", { name: "Palette name" }), "Evening");
+    userEvent.click(button("Save palette"));
+    expect(names()).toEqual(["Evening"]);
+    expect(screen.queryByRole("button", { name: "Save palette" })).not.toBeInTheDocument();
+
+    userEvent.click(button("Edit Evening"));
+    userEvent.type(screen.getByRole("textbox", { name: "Palette name" }), " run");
+    userEvent.click(button("Save palette"));
+    expect(names()).toEqual(["Evening run"]);
+});
+
+// Saving the palette on screen changes the page at once, so it must stay readable
+test("the palette in use can't be saved with unreadable text", () => {
+    save("Current");
+    update((d) => setActive(d, d.palettes[0].id, NOW));
+    show();
+    const before = doc();
+    userEvent.click(button("Edit Current"));
+    userEvent.click(screen.getByRole("button", { name: /^Text/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: "HEX" }), {
+        target: { value: doc().palettes[0].light.background },
+    });
+    userEvent.click(button("Save palette"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/in use/i);
+    expect(doc()).toBe(before);
+});
+
+test("a palette removed on another device while being edited is saved again", () => {
+    save("Shared");
+    show();
+    userEvent.click(button("Edit Shared"));
+    act(() => update((d) => ({ ...d, palettes: [] })));
+    userEvent.click(button("Save palette"));
+    expect(names()).toEqual(["Shared"]);
 });

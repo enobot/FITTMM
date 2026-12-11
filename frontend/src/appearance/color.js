@@ -99,3 +99,31 @@ export function nearestPassing(color, against, minimum) {
     }
     return null;
 }
+
+// The picker's wheel and sliders use plain HSL, which is easy to steer by hand
+export function hexToHsl(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const [red, green, blue] = [r / 255, g / 255, b / 255];
+    const max = Math.max(red, green, blue);
+    const min = Math.min(red, green, blue);
+    const spread = max - min;
+    const l = (max + min) / 2;
+    const s = spread === 0 ? 0 : spread / (1 - Math.abs(2 * l - 1));
+    let h = 0;
+    if (spread !== 0) {
+        if (max === red) h = ((green - blue) / spread + 6) % 6;
+        else if (max === green) h = (blue - red) / spread + 2;
+        else h = (red - green) / spread + 4;
+    }
+    return { h: h * 60, s: s * 100, l: l * 100 };
+}
+
+export function hslToHex({ h, s, l }) {
+    const lightness = l / 100;
+    const spread = (s / 100) * Math.min(lightness, 1 - lightness);
+    const channel = (offset) => {
+        const k = (offset + h / 30) % 12;
+        return Math.round((lightness - spread * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255);
+    };
+    return rgbToHex({ r: channel(0), g: channel(8), b: channel(4) });
+}

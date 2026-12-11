@@ -1,0 +1,77 @@
+.pick {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.pick-fields {
+    display: grid;
+    grid-template-columns: 2fr repeat(3, 1fr);
+    gap: var(--space-2);
+}
+
+.pick-fields .f-input {
+    min-width: 0;
+}
+
+.pick-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+/* The wheel shows the colors themselves, so these do not follow the palette */
+.pick-wheel {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    background:
+        radial-gradient(closest-side, #808080, rgba(128, 128, 128, 0)),
+        conic-gradient(#ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.pick-marker {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #000000;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.pick-sliders {
+    display: grid;
+    flex: 1;
+    gap: var(--space-2);
+    min-width: 180px;
+}
+
+.pick-sliders input {
+    display: block;
+    width: 100%;
+    min-height: 32px;
+    accent-color: var(--action);
+}
+
+.pick-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+}
+
+.pick-swatches button {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--field-rule);
+    border-radius: var(--radius-s);
+    cursor: pointer;
+}

@@ -1,4 +1,4 @@
-import { contrastRatio, hexToOklch, hexToRgb, isHexColor, nearestPassing, oklchToHex, rgbToHex } from "./color";
+import { contrastRatio, hexToHsl, hexToOklch, hexToRgb, hslToHex, isHexColor, nearestPassing, oklchToHex, rgbToHex } from "./color";
 
 test("contrast ratios match the WCAG formula", () => {
     expect(contrastRatio("#000000", "#FFFFFF")).toBeCloseTo(21, 2);
@@ -27,4 +27,12 @@ test("nearestPassing finds a color that reaches the ratio", () => {
     expect(contrastRatio(fixed, "#F8F9FA")).toBeGreaterThanOrEqual(4.5);
     expect(nearestPassing("#000000", ["#FFFFFF"], 4.5)).toBe("#000000");
     expect(nearestPassing("#808080", ["#000000", "#FFFFFF"], 7)).toBeNull();
+});
+
+test("HSL round trips for the color picker", () => {
+    expect(hexToHsl("#FF0000")).toEqual({ h: 0, s: 100, l: 50 });
+    expect(hexToHsl("#808080").s).toBe(0);
+    expect(hslToHex({ h: 120, s: 100, l: 25 })).toBe("#008000");
+    expect(hslToHex({ h: 360, s: 100, l: 50 })).toBe("#FF0000");
+    for (const hex of ["#1F4FBF", "#F2B705", "#18212B", "#FFFFFF"]) expect(hslToHex(hexToHsl(hex))).toBe(hex);
 });
