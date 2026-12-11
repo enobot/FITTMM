@@ -8,6 +8,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import AuthAction from "./pages/AuthAction";
 import Welcome from "./pages/Welcome";
 import Settings from "./pages/Settings";
+import Appearance from "./pages/Appearance";
 import ExerciseLibrary from "./pages/ExerciseLibrary";
 import ExerciseDetail from "./pages/ExerciseDetail";
 import Volume from "./pages/Volume";
@@ -33,6 +34,7 @@ const router = createBrowserRouter([
   { path: "/welcome", element: signedIn(<Welcome />) },
   { path: "/homepage", element: signedIn(<Homepage />) },
   { path: "/settings", element: signedIn(<Settings />) },
+  { path: "/settings/appearance", element: signedIn(<Appearance />) },
   { path: "/exercises", element: signedIn(<ExerciseLibrary />) },
   { path: "/exercises/:id", element: signedIn(<ExerciseDetail />) },
   { path: "/volume", element: signedIn(<Volume />) },

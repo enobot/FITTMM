@@ -110,7 +110,11 @@ export function syncNow() {
         do {
             again = false;
             result = await run(userId);
-            if (stillCurrent(userId)) setStatus(result);
+            if (stillCurrent(userId)) {
+                // A later run must not take away the notice that an edit was replaced
+                const overwritten = [...new Set([...status.overwritten, ...result.overwritten])];
+                setStatus({ ...result, overwritten });
+            }
         } while (again && result.status === "saved" && getState().record?.dirty);
         return result;
     })().finally(() => {

@@ -5,7 +5,8 @@ import TopNav from "../components/TopNav";
 import ProfileForm from "../components/ProfileForm";
 import { PasswordInput } from "../auth/AuthLayout";
 import { useAuth } from "../auth/AuthContext";
-import { useTheme } from "../theme";
+import ModeChoice from "../components/ModeChoice";
+import ConfirmDialog from "../components/ConfirmDialog";
 import { syncNow } from "../appearance/sync";
 import { FEATURES } from "../config/features";
 import {
@@ -502,38 +503,6 @@ function SecuritySection() {
 }
 
 // ---------------------------------------------------------------------------
-function ConfirmDialog({ title, children, confirmLabel, onConfirm, onCancel, busy, danger, confirmDisabled }) {
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && !busy && onCancel();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onCancel]);
-
-  return (
-    <div className="set-overlay" role="presentation" onClick={() => !busy && onCancel()}>
-      <div className="set-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="dlg-title" className="set-h2">
-          {title}
-        </h2>
-        {children}
-        <div className="set-dialog-actions">
-          <button type="button" className="f-btn f-btn--quiet" onClick={onCancel} disabled={busy} autoFocus>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={`f-btn ${danger ? "f-btn--danger" : "f-btn--primary"}`}
-            onClick={onConfirm}
-            disabled={busy || confirmDisabled}
-          >
-            {busy ? "Working…" : confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function DataSection({ onWiped }) {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -644,7 +613,6 @@ function DataSection({ onWiped }) {
 // ---------------------------------------------------------------------------
 function Settings() {
   const { refresh } = useAuth();
-  const { theme, setTheme } = useTheme();
   const [profile, setProfile] = useState(null);
   const [profileKey, setProfileKey] = useState(0);
   const [loadError, setLoadError] = useState("");
@@ -772,23 +740,12 @@ function Settings() {
             <h2 id="h-appearance" className="set-h2">
               Appearance
             </h2>
-            <div className="vol-range" role="radiogroup" aria-label="Theme">
-              {[
-                ["light", "Light"],
-                ["dark", "Dark"],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === value}
-                  className="vol-range-btn"
-                  onClick={() => setTheme(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <ModeChoice />
+            <p>
+              <Link to="/settings/appearance" className="f-link">
+                Palettes and colors
+              </Link>
+            </p>
           </section>
 
           <section id="data" className="set-section" aria-labelledby="h-data">

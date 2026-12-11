@@ -1,0 +1,109 @@
+.app {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-6) var(--space-8);
+}
+
+.app-crumb {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+}
+
+.app-title {
+    margin: var(--space-2) 0 var(--space-5);
+    font-size: var(--step-5);
+}
+
+.app-section {
+    padding: var(--space-5) 0;
+    border-top: 1px solid var(--rule);
+}
+
+.app-h2 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--step-2);
+}
+
+.app-note {
+    margin: var(--space-2) 0;
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+}
+
+.app-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.app-card {
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-m);
+    overflow-wrap: anywhere;
+}
+
+.app-card-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.app-in-use {
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.app-swatches {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    height: 28px;
+    margin: var(--space-3) 0;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-s);
+    overflow: hidden;
+}
+
+.app-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.app-actions .f-link {
+    min-height: 44px;
+}
+
+.app-actions .f-link:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.app-rename {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    width: 100%;
+}
+
+.app-rename .f-field,
+.app-rename .f-alert {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+    .app {
+        padding: var(--space-5) var(--space-4) var(--space-7);
+    }
+}

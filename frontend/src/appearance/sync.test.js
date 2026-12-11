@@ -220,3 +220,17 @@ test("a finished run for the previous account does not let the new one overlap",
     releaseNew();
     await syncNow();
 });
+
+test("a replaced palette is still reported after a later sync", async () => {
+    await signIn(7);
+    add("Mine");
+    await syncNow();
+    const theirs = { ...server.document.palettes[0], name: "Theirs", updatedAt: new Date(Date.now() + 60000).toISOString() };
+    server.revision += 1;
+    server.document = { ...server.document, palettes: [theirs] };
+    update((doc) => ({ ...doc, palettes: [{ ...doc.palettes[0], name: "Older edit", updatedAt: new Date(Date.now() + 1000).toISOString() }] }));
+    await syncNow();
+    expect(getSyncStatus().overwritten).toEqual(["Older edit"]);
+    await syncNow();
+    expect(getSyncStatus().overwritten).toEqual(["Older edit"]);
+});
