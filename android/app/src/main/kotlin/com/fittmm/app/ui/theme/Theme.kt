@@ -57,7 +57,7 @@ val LocalFittmmColors = staticCompositionLocalOf { LightColors }
 val MaterialTheme.fittmm: FittmmColors
     @Composable get() = LocalFittmmColors.current
 
-private val Condensed = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
+private val Condensed = FontFamily(Typeface.create("sans-serif-condensed", Typeface.BOLD))
 
 /** Condensed bold headings stand in for the website's Big Shoulders Display. */
 private val FittmmTypography = Typography(

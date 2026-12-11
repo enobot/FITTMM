@@ -6,6 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ColumnScope
+import com.fittmm.app.ui.theme.fittmm
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +34,7 @@ fun BrandHeader() {
         Modifier
             .fillMaxWidth()
             .background(Color(0xFF1F4FBF))
+            .statusBarsPadding()
             .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 24.dp),
     ) {
         Text(
@@ -68,4 +76,26 @@ fun ErrorText(message: String?, modifier: Modifier = Modifier) {
 }
 
 /** Condensed bold headings, as in res/values/themes.xml. */
-private val Condensed = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
+private val Condensed = FontFamily(Typeface.create("sans-serif-condensed", Typeface.BOLD))
+
+/** The standard scrolling screen: page background, room for the keyboard and 20dp around the content. The window already sits below the system bars, as for the XML screens. */
+@Composable
+fun ScreenColumn(
+    modifier: Modifier = Modifier,
+    scroll: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var base = Modifier.fillMaxSize().background(MaterialTheme.fittmm.background).imePadding()
+    if (scroll) base = base.verticalScroll(rememberScrollState())
+    Column(base.then(modifier).padding(20.dp), content = content)
+}
+
+/** A rounded card on the surface colour, like res/drawable/bg_card.xml. */
+@Composable
+fun Card(modifier: Modifier = Modifier, selected: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val color = if (selected) MaterialTheme.fittmm.surfaceSelected else MaterialTheme.fittmm.surface
+    Column(
+        modifier.background(color, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(16.dp),
+        content = content,
+    )
+}

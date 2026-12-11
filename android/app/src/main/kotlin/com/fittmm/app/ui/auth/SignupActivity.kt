@@ -36,6 +36,7 @@ import com.fittmm.app.data.FittmmRepository
 import com.fittmm.app.logic.AccountRules
 import com.fittmm.app.ui.BackBar
 import com.fittmm.app.ui.ErrorText
+import com.fittmm.app.ui.ScreenColumn
 import com.fittmm.app.ui.theme.FittmmTheme
 import com.fittmm.app.ui.theme.fittmm
 import org.json.JSONObject
@@ -153,10 +154,7 @@ private fun SignupScreen(
 ) {
     val genders = listOf("Gender (optional)", "Female", "Male", "Non-binary", "Prefer not to say")
     var menuOpen by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.fittmm.background)
-            .verticalScroll(rememberScrollState()).padding(20.dp),
-    ) {
+    ScreenColumn {
         BackBar("Sign up", onBack)
         Text("Create your account", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 8.dp))
         Text(
