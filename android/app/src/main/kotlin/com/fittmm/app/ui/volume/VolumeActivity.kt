@@ -1,22 +1,46 @@
 package com.fittmm.app.ui.volume
 
 import android.os.Bundle
-import android.view.View
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import com.fittmm.app.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.fittmm.app.data.Catalog
 import com.fittmm.app.data.FittmmRepository
 import com.fittmm.app.data.UserProfile
 import com.fittmm.app.data.VolumeSummary
-import com.fittmm.app.databinding.ActivityVolumeBinding
+import com.fittmm.app.ui.BackBar
+import com.fittmm.app.ui.ScreenColumn
 import com.fittmm.app.ui.Units
-import com.fittmm.app.ui.dp
 import com.fittmm.app.ui.requireSignedIn
-import com.fittmm.app.ui.wireBack
-import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.fittmm.app.ui.theme.FittmmTheme
+import com.fittmm.app.ui.theme.fittmm
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -24,32 +48,25 @@ import kotlin.math.roundToInt
 
 /** Totals, weekly volume, body-part split and per-exercise bests, same as the website's Volume page. */
 class VolumeActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityVolumeBinding
     private val repo = FittmmRepository()
-    private var metric = false
-    private var days = 30
-    private var showTable = false
+    private var metric by mutableStateOf(false)
+    private var days by mutableIntStateOf(30)
+    private var summary by mutableStateOf<VolumeSummary?>(null)
+    private var status by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityVolumeBinding.inflate(layoutInflater)
-        setContentView(binding.root)
         if (!requireSignedIn(repo)) return
-        binding.backBar.screenTitle.text = "Volume"
-        wireBack(binding.backBar.backButton)
-        binding.tableToggle.setOnClickListener {
-            showTable = !showTable
-            showWeeksTable()
-        }
-        binding.rangeToggle.addOnButtonCheckedListener { _, id, checked ->
-            if (!checked) return@addOnButtonCheckedListener
-            days = when (id) {
-                binding.range7.id -> 7
-                binding.range90.id -> 90
-                binding.range365.id -> 365
-                else -> 30
+        setContent {
+            FittmmTheme {
+                var showTable by rememberSaveable { mutableStateOf(false) }
+                VolumeScreen(
+                    metric, days, summary, status, showTable,
+                    onBack = { onBackPressedDispatcher.onBackPressed() },
+                    onRange = { days = it; load() },
+                    onToggleTable = { showTable = !showTable },
+                )
             }
-            load()
         }
         repo.loadProfile(object : FittmmRepository.ValueCallback<UserProfile> {
             override fun onSuccess(value: UserProfile?) {
@@ -64,129 +81,148 @@ class VolumeActivity : AppCompatActivity() {
     }
 
     private fun load() {
-        binding.statusText.text = "Adding up your sets..."
+        status = "Adding up your sets..."
         repo.loadVolume(days, object : FittmmRepository.ValueCallback<VolumeSummary> {
             override fun onSuccess(value: VolumeSummary?) {
-                if (!isDestroyed && value != null) bind(value)
+                if (isDestroyed || value == null) return
+                summary = value
+                status = if (value.workouts == 0) "No sets logged in this range yet. Record a workout to see your volume." else ""
             }
 
             override fun onError(message: String) {
-                if (!isDestroyed) binding.statusText.text = message
+                if (!isDestroyed) status = message
             }
         })
     }
+}
 
-    private fun bind(v: VolumeSummary) {
-        val unit = Units.weightUnit(metric)
-        val rangeLabel = if (days == 365) "year" else "$days days"
-        binding.totalLabel.text = "Total volume, last $rangeLabel ($unit)"
-        binding.totalText.text = Units.volumeText(v.totalVolume, metric)
-        val change = if (v.lastWeek > 0) {
-            val pct = ((v.thisWeek - v.lastWeek) / v.lastWeek * 100).roundToInt()
-            "${if (pct >= 0) "up" else "down"} ${abs(pct)}% from last week"
-        } else if (v.thisWeek > 0) "nothing logged last week" else ""
-        binding.statsText.text = "This week ${Units.volumeText(v.thisWeek, metric)} $unit" +
-            (if (change.isNotEmpty()) ", $change" else "") +
-            "\n${v.workouts} workouts, ${v.sets} sets, ${v.reps} reps"
+private val RANGES = listOf(7 to "7 days", 30 to "30 days", 90 to "90 days", 365 to "1 year")
 
-        if (v.workouts == 0) {
-            binding.statusText.text = "No sets logged in this range yet. Record a workout to see your volume."
-            binding.details.visibility = View.GONE
-            return
+@Composable
+private fun VolumeScreen(
+    metric: Boolean, days: Int, v: VolumeSummary?, status: String, showTable: Boolean,
+    onBack: () -> Unit, onRange: (Int) -> Unit, onToggleTable: () -> Unit,
+) {
+    val unit = Units.weightUnit(metric)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    ScreenColumn {
+        BackBar("Volume", onBack)
+        Text(
+            "Volume is reps × weight, added up across every set. Bodyweight sets count toward sets and reps but add no weight.",
+            color = muted, fontSize = 13.sp,
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((value, label) in RANGES) {
+                val modifier = Modifier.weight(1f)
+                if (value == days) Button({ onRange(value) }, modifier, contentPadding = TINY) { Text(label, fontSize = 13.sp) }
+                else OutlinedButton({ onRange(value) }, modifier, contentPadding = TINY) { Text(label, fontSize = 13.sp) }
+            }
         }
-        binding.statusText.text = ""
-        binding.details.visibility = View.VISIBLE
+        if (v != null) {
+            val rangeLabel = if (days == 365) "year" else "$days days"
+            Text("Total volume, last $rangeLabel ($unit)", color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 16.dp))
+            Text(Units.volumeText(v.totalVolume, metric), style = MaterialTheme.typography.displayMedium, fontSize = 56.sp)
+            val change = if (v.lastWeek > 0) {
+                val pct = ((v.thisWeek - v.lastWeek) / v.lastWeek * 100).roundToInt()
+                "${if (pct >= 0) "up" else "down"} ${abs(pct)}% from last week"
+            } else if (v.thisWeek > 0) "nothing logged last week" else ""
+            Text(
+                "This week ${Units.volumeText(v.thisWeek, metric)} $unit" +
+                    (if (change.isNotEmpty()) ", $change" else "") +
+                    "\n${v.workouts} workouts, ${v.sets} sets, ${v.reps} reps",
+                fontSize = 15.sp,
+            )
+        }
+        if (status.isNotEmpty()) Text(status, color = muted, modifier = Modifier.padding(top = 8.dp))
+        if (v != null && v.workouts > 0) VolumeDetails(v, metric, unit, showTable, onToggleTable)
+    }
+}
 
-        val parse = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val show = SimpleDateFormat("MMM d", Locale.US)
-        val label = { iso: String -> runCatching { show.format(parse.parse(iso)!!) }.getOrDefault(iso) }
-        // Both charts every time, same as the website: weeks show the trend, days show the detail
-        binding.weeklyTitle.text = "Volume per week ($unit)"
-        binding.weeklyChart.setBars(v.weekly.map {
-            BarChartView.Bar(label(it.date), it.volume, "Week of ${label(it.date)}: ${Units.volumeText(it.volume, metric)} $unit")
-        })
-        binding.dailyTitle.text = "Volume per day ($unit)"
-        binding.dailyChart.setBars(v.daily.map {
-            BarChartView.Bar(label(it.date), it.volume, "${label(it.date)}: ${Units.volumeText(it.volume, metric)} $unit")
-        })
+private val TINY = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 8.dp)
 
-        binding.weeksTable.removeAllViews()
-        binding.weeksTable.addView(tableRow("Week of", "Workouts", "Volume ($unit)", header = true))
+@Composable
+private fun VolumeDetails(v: VolumeSummary, metric: Boolean, unit: String, showTable: Boolean, onToggleTable: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val parse = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val show = SimpleDateFormat("MMM d", Locale.US)
+    val label = { iso: String -> runCatching { show.format(parse.parse(iso)!!) }.getOrDefault(iso) }
+
+    Section("Volume per week ($unit)", Modifier.padding(top = 20.dp))
+    Text("Tap a bar to see its total.", color = muted, fontSize = 13.sp)
+    // Both charts every time, same as the website: weeks show the trend, days show the detail
+    Chart(v.weekly.map { BarChartView.Bar(label(it.date), it.volume, "Week of ${label(it.date)}: ${Units.volumeText(it.volume, metric)} $unit") })
+    Section("Volume per day ($unit)", Modifier.padding(top = 20.dp))
+    Chart(v.daily.map { BarChartView.Bar(label(it.date), it.volume, "${label(it.date)}: ${Units.volumeText(it.volume, metric)} $unit") })
+
+    // The weekly numbers as a table, for anyone who'd rather read than tap bars
+    TextButton(onToggleTable, Modifier.padding(top = 8.dp)) {
+        Text(if (showTable) "Hide weekly numbers" else "Show weekly numbers as a table")
+    }
+    if (showTable) {
+        TableRow("Week of", "Workouts", "Volume ($unit)", header = true)
         for (week in v.weekly) {
-            val row = tableRow(label(week.date), week.workouts.toString(), Units.volumeText(week.volume, metric))
-            row.contentDescription = "Week of ${label(week.date)}: ${week.workouts} " +
+            val spoken = "Week of ${label(week.date)}: ${week.workouts} " +
                 "${if (week.workouts == 1) "workout" else "workouts"}, ${Units.volumeText(week.volume, metric)} $unit"
-            binding.weeksTable.addView(row)
+            TableRow(label(week.date), week.workouts.toString(), Units.volumeText(week.volume, metric), spoken = spoken)
         }
-        showWeeksTable()
+    }
 
-        binding.partsList.removeAllViews()
-        val maxPart = v.byBodyPart.maxOfOrNull { it.volume }?.coerceAtLeast(1.0) ?: 1.0
+    Section("By body part", Modifier.padding(top = 24.dp))
+    val maxPart = v.byBodyPart.maxOfOrNull { it.volume }?.coerceAtLeast(1.0) ?: 1.0
+    Column(Modifier.padding(top = 8.dp)) {
         for (part in v.byBodyPart) {
             val name = if (part.bodyPart == "other") "Other or custom" else Catalog.label(part.bodyPart)
-            binding.partsList.addView(text(
-                "$name: ${Units.volumeText(part.volume, metric)} $unit, ${part.sets} ${if (part.sets == 1) "set" else "sets"}"
-            ))
-            binding.partsList.addView(LinearProgressIndicator(this).apply {
-                max = 1000
-                progress = ((part.volume / maxPart) * 1000).roundToInt()
-                trackCornerRadius = dp(4)
-                indicatorTrackGapSize = 0
-                trackStopIndicatorSize = 0
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10)).apply {
-                    bottomMargin = dp(10)
-                }
-            })
+            Text("$name: ${Units.volumeText(part.volume, metric)} $unit, ${part.sets} ${if (part.sets == 1) "set" else "sets"}",
+                fontSize = 15.sp, modifier = Modifier.padding(vertical = 6.dp))
+            LinearProgressIndicator(
+                progress = { (part.volume / maxPart).toFloat() },
+                modifier = Modifier.fillMaxWidth().height(10.dp).padding(bottom = 0.dp).clip(RoundedCornerShape(4.dp)),
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
         }
+    }
 
-        binding.exerciseList.removeAllViews()
+    Section("By exercise", Modifier.padding(top = 24.dp))
+    Column(Modifier.padding(top = 8.dp)) {
         for (e in v.byExercise) {
-            val best = if (e.bestWeight > 0) "${Units.weightText(e.bestWeight, metric)} × ${e.bestSetReps}"
-            else "${e.bestSetReps} reps"
+            val best = if (e.bestWeight > 0) "${Units.weightText(e.bestWeight, metric)} × ${e.bestSetReps}" else "${e.bestSetReps} reps"
             val oneRm = if (e.estimatedOneRepMax > 0) ", est. 1RM ${Units.weightText(e.estimatedOneRepMax, metric)}" else ""
-            binding.exerciseList.addView(text(
-                "${e.name}\n${e.sets} sets, ${Units.volumeText(e.volume, metric)} $unit, best $best$oneRm",
-                bold = true
-            ))
-        }
-    }
-
-    private fun showWeeksTable() {
-        binding.weeksTable.visibility = if (showTable) View.VISIBLE else View.GONE
-        binding.tableToggle.text = if (showTable) "Hide weekly numbers" else "Show weekly numbers as a table"
-    }
-
-    // One row of the weekly table: the week, its workouts and its volume, in three columns
-    private fun tableRow(week: String, workouts: String, volume: String, header: Boolean = false) =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(6), 0, dp(6))
-            if (!header) importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            listOf(week to 1.2f, workouts to 1f, volume to 1.2f).forEachIndexed { i, (value, weight) ->
-                addView(TextView(context).apply {
-                    text = value
-                    textSize = if (header) 13f else 15f
-                    setTextColor(ContextCompat.getColor(context, if (header) R.color.textSecondary else R.color.text))
-                    if (header) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    gravity = if (i == 0) android.view.Gravity.START else android.view.Gravity.END
-                    // The row reads as one sentence to a screen reader, so the cells stay quiet
-                    if (!header) importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weight)
-                })
+            Column(Modifier.padding(vertical = 6.dp)) {
+                Text(e.name, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("${e.sets} sets, ${Units.volumeText(e.volume, metric)} $unit, best $best$oneRm", fontSize = 15.sp)
             }
         }
+    }
+}
 
-    private fun text(value: String, bold: Boolean = false) = TextView(this).apply {
-        text = value
-        setTextColor(ContextCompat.getColor(context, R.color.text))
-        textSize = 15f
-        setPadding(0, dp(6), 0, dp(6))
-        if (bold) {
-            // Only the first line (the exercise name) is emphasized
-            val end = value.indexOf('\n').takeIf { it > 0 } ?: value.length
-            text = android.text.SpannableString(value).apply {
-                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, end, 0)
-            }
-        }
+@Composable
+private fun Section(title: String, modifier: Modifier = Modifier) {
+    Text(title, style = MaterialTheme.typography.headlineMedium, modifier = modifier)
+}
+
+/** The existing bar chart view, hosted in Compose. */
+@Composable
+private fun Chart(bars: List<BarChartView.Bar>) {
+    AndroidView(
+        factory = { BarChartView(it) },
+        update = { it.setBars(bars) },
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
+}
+
+/** One row of the weekly table: the week, its workouts and its volume, in three columns. */
+@Composable
+private fun TableRow(week: String, workouts: String, volume: String, header: Boolean = false, spoken: String? = null) {
+    val color = if (header) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    val size = if (header) 13.sp else 15.sp
+    val weight = if (header) FontWeight.Bold else FontWeight.Normal
+    // The row reads as one sentence to a screen reader
+    val modifier = if (spoken != null) Modifier.semantics(mergeDescendants = true) { contentDescription = spoken } else Modifier
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).then(modifier)) {
+        Text(week, Modifier.weight(1.2f), color = color, fontSize = size, fontWeight = weight)
+        Text(workouts, Modifier.weight(1f), color = color, fontSize = size, fontWeight = weight, textAlign = TextAlign.End)
+        Text(volume, Modifier.weight(1.2f), color = color, fontSize = size, fontWeight = weight, textAlign = TextAlign.End)
     }
 }
