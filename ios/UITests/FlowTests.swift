@@ -188,7 +188,7 @@ final class FlowTests: XCTestCase {
             let problem = "accessibility on \(screen): \(issue.compactDescription): \(issue.element?.debugDescription.prefix(300) ?? "")"
             print("error: \(problem)")
             // Kept for the end, so one run lists every screen's problems
-            auditProblems.append(problem)
+            self.auditProblems.append(problem)
             return true
         }
     }
