@@ -26,3 +26,68 @@ jobs:
           text=$(grep -E "error:|failed|warning: unre" "$RUNNER_TEMP/core.log" | sed "s|$GITHUB_WORKSPACE/||" | head -60)
           text="${text//'%'/'%25'}"
           echo "::error title=Core tests::${text//$'\n'/'%0A'}"
+
+  app:
+    needs: core
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Start a Simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+      - name: Build and run the UI flows
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          xcrun simctl io "$UDID" recordVideo --codec h264 "$RUNNER_TEMP/out/flows.mp4" &
+          recorder=$!
+          status=0
+          xcodebuild test -project ios/FITTMM.xcodeproj -scheme FITTMM \
+            -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/ui.xcresult" CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/ui.log" || status=$?
+          kill -INT "$recorder"
+          wait "$recorder" || true
+          exit $status
+      - name: Collect the screenshots
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/ui.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui.xcresult" \
+              --output-path "$RUNNER_TEMP/out/screenshots"
+            cd "$RUNNER_TEMP/out/screenshots"
+            # Exported files have random names; the manifest knows what each one is
+            python3 -c "
+          import json, os
+          for test in json.load(open('manifest.json')):
+              for a in test['attachments']:
+                  old, new = a['exportedFileName'], a.get('suggestedHumanReadableName', '')
+                  if new and os.path.exists(old):
+                      os.rename(old, new.split('_0_')[0] + os.path.splitext(old)[1])
+          "
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-and-recording
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn
+      - name: Report failures
+        if: failure()
+        run: |
+          grep -E "error:|\*\* TEST FAILED|Testing failed" "$RUNNER_TEMP/ui.log" | sed "s|$GITHUB_WORKSPACE/||" | sort -u > "$RUNNER_TEMP/errors.txt" || true
+          # Each annotation is cut short, so the errors go out in several
+          split -l 12 "$RUNNER_TEMP/errors.txt" "$RUNNER_TEMP/part-"
+          for part in $(ls "$RUNNER_TEMP"/part-* | head -9); do
+            text=$(cut -c1-400 "$part")
+            text="${text//'%'/'%25'}"
+            echo "::error title=UI flows::${text//$'\n'/'%0A'}"
+          done
