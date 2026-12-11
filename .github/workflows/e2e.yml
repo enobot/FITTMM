@@ -1,7 +1,7 @@
 # Runs the whole web app the way it's deployed and clicks through it in a real
 # browser: MySQL 8, the API built from backend/Dockerfile, the Firebase Auth
 # emulator (standing in for Google and email sign-in), and the production React
-# build served from /FITMM/ like GitHub Pages.
+# build served from /FITTMM/ like GitHub Pages.
 name: End-to-end
 
 on:
@@ -38,8 +38,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: |
-            frontend/package-lock.json
-            e2e/package-lock.json
+            web/frontend/package-lock.json
+            web/e2e/package-lock.json
 
       - name: Start the Firebase Auth emulator
         run: |
@@ -52,7 +52,7 @@ jobs:
           exit 1
 
       - name: Build the API image
-        run: docker build -t fittmm-api backend
+        run: docker build -t fittmm-api web/backend
 
       - name: Start the API against MySQL
         run: |
@@ -74,9 +74,9 @@ jobs:
           exit 1
 
       - name: Build the website
-        working-directory: frontend
+        working-directory: web/frontend
         env:
-          PUBLIC_URL: /FITMM
+          PUBLIC_URL: /FITTMM
           REACT_APP_API_URL: http://127.0.0.1:8000
           REACT_APP_FIREBASE_API_KEY: demo-api-key
           REACT_APP_FIREBASE_AUTH_DOMAIN: demo-fittmm.firebaseapp.com
@@ -89,24 +89,24 @@ jobs:
           cp build/index.html build/404.html
 
       - name: Serve the website like GitHub Pages
-        working-directory: e2e
+        working-directory: web/e2e
         run: |
           node serve-pages.js ../frontend/build 4173 > serve.log 2>&1 &
           for i in $(seq 1 30); do
-            curl -sf http://127.0.0.1:4173/FITMM/ > /dev/null && echo "Website is up" && exit 0
+            curl -sf http://127.0.0.1:4173/FITTMM/ > /dev/null && echo "Website is up" && exit 0
             sleep 1
           done
           cat serve.log
           exit 1
 
       - name: Install Playwright
-        working-directory: e2e
+        working-directory: web/e2e
         run: |
           npm ci
           npx playwright install --with-deps chromium
 
       - name: Run the end-to-end tests
-        working-directory: e2e
+        working-directory: web/e2e
         run: npx playwright test
 
       - name: Check the data landed in MySQL
@@ -142,6 +142,6 @@ jobs:
         with:
           name: e2e-report
           path: |
-            e2e/playwright-report/
-            e2e/test-results/
+            web/e2e/playwright-report/
+            web/e2e/test-results/
           if-no-files-found: ignore

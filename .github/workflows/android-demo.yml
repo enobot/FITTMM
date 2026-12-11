@@ -66,7 +66,7 @@ jobs:
           exit 1
 
       - name: Build the API image
-        run: docker build -t fittmm-api backend
+        run: docker build -t fittmm-api web/backend
 
       - name: Start the API against MySQL
         run: |

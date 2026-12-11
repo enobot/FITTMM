@@ -1,6 +1,6 @@
 # FITTMM
 
-**Live site:** https://enobot.github.io/FITMM/
+**Live site:** https://enobot.github.io/FITTMM/
 
 **Demo video (website):** https://youtu.be/qnr3QiOUB7o
 
@@ -77,13 +77,13 @@ React (JavaScript), React Router, Firebase Authentication, FastAPI, SQLAlchemy a
 ## Run it locally
 
 1. Start the Firebase Auth emulator: `firebase emulators:start --only auth --project demo-fittmm`
-2. API: in `backend/`, install `requirements.txt`, copy `.env.example` to `.env` and fill it in, then run `alembic upgrade head` and `uvicorn main:app --reload`
-3. Website: in `frontend/`, run `npm install --legacy-peer-deps` and `npm start`
+2. API: in `web/backend/`, install `requirements.txt`, copy `.env.example` to `.env` and fill it in, then run `alembic upgrade head` and `uvicorn main:app --reload`
+3. Website: in `web/frontend/`, run `npm install --legacy-peer-deps` and `npm start`
 
 ## Tests
 
-- Frontend: `npm test` in `frontend/`
-- Backend: `python -m pytest tests/` in `backend/`
+- Frontend: `npm test` in `web/frontend/`
+- Backend: `python -m pytest tests/` in `web/backend/`
 - End to end: `.github/workflows/e2e.yml` runs the whole app with MySQL and clicks through it in a browser
 - Android: `./gradlew testDebugUnitTest` in `android/`
 - iPhone: `swift test` in `ios/FittmmCore/` (on a Mac)

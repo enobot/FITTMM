@@ -48,7 +48,7 @@ const router = createBrowserRouter([
   // Anything else gets my own "page not found" instead of the router's error screen
   { path: "*", element: <NotFound /> },
 ], {
-  // GitHub Pages serves my site from /FITMM/, so I tell the router to start there.
+  // GitHub Pages serves my site from /FITTMM/, so I tell the router to start there.
   // When I run it locally PUBLIC_URL is empty and this is just "/".
   basename: (process.env.PUBLIC_URL || "").replace(/\/$/, "") || "/",
 });

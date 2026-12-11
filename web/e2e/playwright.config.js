@@ -16,7 +16,7 @@ module.exports = defineConfig({
         ? [["github"], ["list"], ["html", { open: "never" }]]
         : [["list"], ["html", { open: "never" }]],
     use: {
-        baseURL: process.env.SITE_URL || "http://127.0.0.1:4173/FITMM/",
+        baseURL: process.env.SITE_URL || "http://127.0.0.1:4173/FITTMM/",
         screenshot: "on",
         trace: "retain-on-failure",
     },

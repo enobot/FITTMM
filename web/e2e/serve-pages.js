@@ -1,5 +1,5 @@
 // I want to test the real production build the same way GitHub Pages serves it:
-// everything lives under /FITMM/, and any address that isn't a real file gets
+// everything lives under /FITTMM/, and any address that isn't a real file gets
 // 404.html (a copy of the app) so React Router can take over.
 // Usage: node serve-pages.js <build folder> <port>
 const http = require("http");
@@ -8,7 +8,7 @@ const path = require("path");
 
 const buildFolder = path.resolve(process.argv[2] || "../frontend/build");
 const port = Number(process.argv[3] || 4173);
-const basePath = "/FITMM";
+const basePath = "/FITTMM";
 
 const contentTypes = {
     ".html": "text/html; charset=utf-8",

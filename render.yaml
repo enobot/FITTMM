@@ -1,12 +1,12 @@
 # Render Blueprint for the FITTMM API (https://render.com/docs/blueprint-spec).
 # In Render: New > Blueprint > pick this repository. Render builds
-# backend/Dockerfile, runs the database migrations on start, and asks for the
+# web/backend/Dockerfile, runs the database migrations on start, and asks for the
 # values marked "sync: false".
 services:
   - type: web
     runtime: docker
     name: fittmm-api
-    rootDir: backend
+    rootDir: web/backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free

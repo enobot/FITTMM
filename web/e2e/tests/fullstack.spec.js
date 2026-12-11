@@ -83,18 +83,18 @@ test("email sign-up, a weekly plan and a workout, saved through the API", async 
     await page.getByPlaceholder("Password", { exact: true }).fill(emailUser.password);
     await page.getByPlaceholder("Re-enter password").fill(emailUser.password);
     await page.getByRole("button", { name: "Sign up" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/verify-email$/);
+    await expect(page).toHaveURL(/\/FITTMM\/verify-email$/);
 
     // The verify page checks every few seconds, so after the link is opened it moves on by itself
     await verifyEmailThroughEmulator(request, emailUser.email);
-    await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
+    await expect(page).toHaveURL(/\/FITTMM\/welcome$/, { timeout: 30000 });
 
     // Welcome step: height and weight
     await page.getByLabel("Feet").fill("5");
     await page.getByLabel("Inches").fill("10");
     await page.getByLabel("Current weight (lb)").fill("180");
     await page.getByRole("button", { name: "Save and continue" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page).toHaveURL(/\/FITTMM\/homepage$/);
     await expect(page.getByRole("heading", { name: `Hi, ${emailUser.firstName}` })).toBeVisible();
 
     // Build a plan for today, so the record page has exercises to log
@@ -102,20 +102,20 @@ test("email sign-up, a weekly plan and a workout, saved through the API", async 
     await page.getByRole("link", { name: "Build your plan" }).click();
     await page.getByRole("checkbox", { name: today }).check();
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/listOfExercises$/);
+    await expect(page).toHaveURL(/\/FITTMM\/listOfExercises$/);
     await expect(page.getByLabel("Day to choose exercises for")).toHaveValue(today);
     await page.getByRole("button", { name: "Squats", exact: true }).click();
     await page.getByRole("button", { name: "Romanian Deadlift", exact: true }).click();
     await page.getByRole("button", { name: "CONTINUE" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/doublecheck$/);
+    await expect(page).toHaveURL(/\/FITTMM\/doublecheck$/);
     await page.getByRole("button", { name: "LOOKS GOOD!" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/doneCreating$/);
+    await expect(page).toHaveURL(/\/FITTMM\/doneCreating$/);
     await page.getByRole("button", { name: "Let's go!" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page).toHaveURL(/\/FITTMM\/homepage$/);
 
     // Record today's workout from the top bar
     await page.getByRole("link", { name: "Record workout" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/recordWorkout$/);
+    await expect(page).toHaveURL(/\/FITTMM\/recordWorkout$/);
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Record today's workout" })).toBeVisible();
     await addSet(page, "Squats", 5, 135);
@@ -124,7 +124,7 @@ test("email sign-up, a weekly plan and a workout, saved through the API", async 
     await page.getByRole("button", { name: "Done!" }).click();
 
     // 5 x 135 + 5 x 155 + 8 x 95 = 2,210 lb
-    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page).toHaveURL(/\/FITTMM\/homepage$/);
     await expect(page.getByText("2,210").first()).toBeVisible();
     await page.goto("volume");
     await expect(page.getByText("2,210").first()).toBeVisible();
@@ -142,7 +142,7 @@ test("email sign-up, a weekly plan and a workout, saved through the API", async 
     await page.getByPlaceholder("Email").fill(emailUser.email);
     await page.getByPlaceholder("Password").fill(emailUser.password);
     await page.getByRole("button", { name: "Log in" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page).toHaveURL(/\/FITTMM\/homepage$/);
     await expect(page.getByText("2,210").first()).toBeVisible();
 });
 
@@ -151,9 +151,9 @@ test("Google sign-in in a popup creates an account", async ({ page }) => {
     await signInWithGoogle(page, `gwen.${runId}@example.com`, "Gwen Tester");
 
     // A brand-new account goes to the welcome step first
-    await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
+    await expect(page).toHaveURL(/\/FITTMM\/welcome$/, { timeout: 30000 });
     await page.getByRole("button", { name: "Skip for now" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page).toHaveURL(/\/FITTMM\/homepage$/);
     await expect(page.getByRole("heading", { name: "Hi, Gwen" })).toBeVisible();
 });
 
@@ -162,14 +162,14 @@ test("the site owner sees how many browsers opened the website", async ({ page }
     // every other account gets refused.
     await page.goto("");
     await signInWithGoogle(page, siteOwnerEmail, "Sam Owner");
-    await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
+    await expect(page).toHaveURL(/\/FITTMM\/welcome$/, { timeout: 30000 });
     await page.getByRole("button", { name: "Skip for now" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page).toHaveURL(/\/FITTMM\/homepage$/);
 
     // Settings shows the owner a link to the counts
     await page.goto("settings");
     await page.getByRole("link", { name: "See visitor counts" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/stats$/);
+    await expect(page).toHaveURL(/\/FITTMM\/stats$/);
     await expect(page.getByRole("heading", { name: "Visitors", exact: true })).toBeVisible();
 
     // Every test with a page opened the site in its own fresh browser, this one
@@ -189,15 +189,15 @@ test("a saved palette follows the account to a second browser", async ({ page, b
     await page.getByPlaceholder("Password", { exact: true }).fill(user.password);
     await page.getByPlaceholder("Re-enter password").fill(user.password);
     await page.getByRole("button", { name: "Sign up" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/verify-email$/);
+    await expect(page).toHaveURL(/\/FITTMM\/verify-email$/);
     await verifyEmailThroughEmulator(request, user.email);
-    await expect(page).toHaveURL(/\/FITMM\/welcome$/, { timeout: 30000 });
+    await expect(page).toHaveURL(/\/FITTMM\/welcome$/, { timeout: 30000 });
     // A skipped welcome step comes back at the next sign-in, so I fill it in
     await page.getByLabel("Feet").fill("5");
     await page.getByLabel("Inches").fill("6");
     await page.getByLabel("Current weight (lb)").fill("150");
     await page.getByRole("button", { name: "Save and continue" }).click();
-    await expect(page).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(page).toHaveURL(/\/FITTMM\/homepage$/);
 
     // Make a palette from one color, apply it and wait for the API to take it
     await page.goto("settings/appearance");
@@ -224,7 +224,7 @@ test("a saved palette follows the account to a second browser", async ({ page, b
     await second.getByPlaceholder("Email").fill(user.email);
     await second.getByPlaceholder("Password").fill(user.password);
     await second.getByRole("button", { name: "Log in" }).click();
-    await expect(second).toHaveURL(/\/FITMM\/homepage$/);
+    await expect(second).toHaveURL(/\/FITTMM\/homepage$/);
     await expect.poll(() => second.evaluate(color)).toBe(chosen);
     await context.close();
 });
