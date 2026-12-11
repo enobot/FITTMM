@@ -86,7 +86,7 @@ def main():
                 continue
             try:
                 times = frame_times(path)
-                subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", "settb=1/30,setpts=N", "-fps_mode", "passthrough", "-q:v", "2",
+                subprocess.run(["ffmpeg", "-v", "error", "-r", "30", "-i", path, "-fps_mode", "passthrough", "-q:v", "2",
                                 os.path.join(folder, f"raw{take:02d}-%06d.jpg")], check=True)
             except subprocess.CalledProcessError as error:
                 print(f"{recording}: couldn't be read, skipped ({error.stderr})", flush=True)
@@ -114,6 +114,8 @@ def main():
             out = os.path.join(folder, f"out{index:06d}.jpg")
             canvas.save(out, quality=92)
             entries.append((out, duration))
+        if not kept:
+            sys.exit(f"Nothing usable was recorded for: {segment['title']}")
         print(f"{segment['title']}: {total} frames, {sum(d for _, d in kept):.1f}s", flush=True)
 
     playlist = os.path.join(work, "list.txt")

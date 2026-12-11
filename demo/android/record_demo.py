@@ -459,9 +459,9 @@ def setup():
                   ["command", "network", "-e", "wifi", "show", "-e", "level", "4"],
                   ["command", "notifications", "-e", "visible", "false"]):
         shell("am", "broadcast", "-a", "com.android.systemui.demo", "-e", *extra, check=False)
-    # Typing goes straight to the app, so I turn the on-screen keyboard off to keep it out of the video
-    for ime in shell("ime", "list", "-s", check=False).split():
-        shell("ime", "disable", ime, check=False)
+    # Typing goes straight to the app, so I turn the keyboard apps off to keep them out of the video
+    for ime in shell("ime", "list", "-a", "-s", check=False).split():
+        shell("pm", "disable-user", "--user", "0", ime.split("/")[0], check=False)
     shell("am", "start", "-W", "-n", f"{APP}/.ui.auth.LoginActivity")
     wait_for(id="signupLink", timeout=90)
     pause(4)
