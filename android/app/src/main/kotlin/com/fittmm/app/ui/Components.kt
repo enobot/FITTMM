@@ -1,0 +1,71 @@
+package com.fittmm.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import android.graphics.Typeface
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** The blue FITTMM banner at the top of the sign-in screen. */
+@Composable
+fun BrandHeader() {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF1F4FBF))
+            .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 24.dp),
+    ) {
+        Text(
+            "FITTMM",
+            color = Color.White,
+            fontFamily = Condensed,
+            fontWeight = FontWeight.Bold,
+            fontSize = 48.sp,
+        )
+        Text(
+            "Plan your week, log every set, and watch your volume climb.",
+            color = Color.White,
+            fontSize = 16.sp,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+/** "‹ Back" and a screen title. onBack is the same path as the system back gesture. */
+@Composable
+fun BackBar(title: String, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TextButton(onClick = onBack, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
+            Text("‹ Back", fontSize = 16.sp)
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Shows nothing for a null or blank message. */
+@Composable
+fun ErrorText(message: String?, modifier: Modifier = Modifier) {
+    if (message.isNullOrBlank()) return
+    Text(message, color = MaterialTheme.colorScheme.error, modifier = modifier)
+}
+
+/** Condensed bold headings, as in res/values/themes.xml. */
+private val Condensed = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
