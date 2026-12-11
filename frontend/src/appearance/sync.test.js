@@ -175,3 +175,48 @@ test("a newer saved format is never overwritten", async () => {
     await syncNow();
     expect(server.puts).toBe(0);
 });
+
+// Holds the next save in the air until release() is called
+const holdNextSave = () => {
+    let release;
+    server.beforeReply = () => new Promise((resolve) => { release = resolve; });
+    return () => release();
+};
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test("restarting sync during a save does not run a second one beside it", async () => {
+    await signIn(7);
+    add("Mine");
+    const release = holdNextSave();
+    const first = syncNow();
+    await settle();
+    stop();
+    stop = startSync(7);
+    await settle();
+    expect(server.puts).toBe(2);
+    release();
+    await first;
+    expect(getState().record.dirty).toBe(false);
+});
+
+test("a finished run for the previous account does not let the new one overlap", async () => {
+    await signIn(7);
+    add("Mine");
+    const releaseOld = holdNextSave();
+    const old = syncNow();
+    await settle();
+
+    server = fakeServer();
+    const releaseNew = holdNextSave();
+    stop();
+    setUser(8);
+    stop = startSync(8);
+    await settle();
+    releaseOld();
+    await old;
+    syncNow();
+    await settle();
+    expect(server.puts).toBe(1);
+    releaseNew();
+    await syncNow();
+});

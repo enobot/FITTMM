@@ -9,7 +9,8 @@ const DELAY_MS = 1000;
 const MAX_CONFLICTS = 3;
 
 let activeUser = null;
-let running = null;
+// One run per account, kept across restarts so two can never overlap
+const running = new Map();
 let again = false;
 let status = { status: "idle", overwritten: [] };
 const statusListeners = new Set();
@@ -99,12 +100,12 @@ async function run(userId) {
 
 export function syncNow() {
     if (activeUser == null) return Promise.resolve({ status: "idle", overwritten: [] });
-    if (running) {
-        again = true;
-        return running;
-    }
     const userId = activeUser;
-    running = (async () => {
+    if (running.has(userId)) {
+        again = true;
+        return running.get(userId);
+    }
+    const started = (async () => {
         let result;
         do {
             again = false;
@@ -113,15 +114,15 @@ export function syncNow() {
         } while (again && result.status === "saved" && getState().record?.dirty);
         return result;
     })().finally(() => {
-        running = null;
+        running.delete(userId);
     });
-    return running;
+    running.set(userId, started);
+    return started;
 }
 
 /** Syncs now, after every change and when the connection returns. */
 export function startSync(userId) {
     activeUser = userId;
-    running = null;
     setStatus({ status: "idle", overwritten: [] });
     let timer = null;
     let seen = getState().record?.document;

@@ -97,16 +97,19 @@ export function AuthProvider({ children }) {
   // The saved look belongs to the account: load it and keep it in step, and drop
   // back to the default look on sign-out
   const accountId = state.me?.id;
+  // refresh() makes a new user object for the same account, so I only watch
+  // whether there is one
+  const signedIn = Boolean(state.user);
   useEffect(() => {
     if (!state.ready) return undefined;
-    if (!state.user) {
+    if (!signedIn) {
       setThemeUser(null);
       return undefined;
     }
     if (accountId == null) return undefined;
     setThemeUser(accountId);
     return startSync(accountId);
-  }, [state.ready, state.user, accountId]);
+  }, [state.ready, signedIn, accountId]);
 
   /** Re-read the Firebase user (after linking a phone, verifying email, etc.). */
   const refresh = useCallback(async () => {
