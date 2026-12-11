@@ -462,6 +462,11 @@ def setup():
     # Typing goes straight to the app, so I turn the keyboard apps off to keep them out of the video
     for ime in shell("ime", "list", "-a", "-s", check=False).split():
         shell("pm", "disable-user", "--user", "0", ime.split("/")[0], check=False)
+    # A slow emulator can put "isn't responding" boxes over the app. I hide those,
+    # give it a moment to settle and close any that is already up
+    shell("settings", "put", "global", "hide_error_dialogs", "1")
+    pause(30)
+    clear_system_dialog()
     shell("am", "start", "-W", "-n", f"{APP}/.ui.auth.LoginActivity")
     wait_for(id="signupLink", timeout=90)
     pause(4)
@@ -649,6 +654,11 @@ def main():
         except Exception as error:
             print(f"  problem: {error}", flush=True)
             save_problem(step.__name__, error)
+            # Without an account there's nothing to show, so I stop here
+            if step is sign_up:
+                with open(os.path.join(OUT, "problems.txt"), "w", encoding="utf-8") as summary:
+                    summary.write("\n".join(problems))
+                raise
             try:
                 open_home()
             except Exception as again:
