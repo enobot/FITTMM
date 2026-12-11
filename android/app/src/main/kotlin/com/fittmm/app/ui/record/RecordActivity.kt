@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -140,15 +141,19 @@ class RecordActivity : AppCompatActivity() {
                 }) { Text(draft.unit) }
                 Row(Modifier.padding(start = 12.dp)) {
                     for (value in 1..5) {
-                        Text(
-                            "★", fontSize = 22.sp,
-                            color = if (value <= draft.rating) Color(0xFFF2B705) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .heightIn(min = 48.dp).widthIn(min = 36.dp)
                                 .clickable { draft.rating = if (draft.rating == value) 0 else value }
                                 .padding(horizontal = 6.dp)
                                 .semantics { contentDescription = "$value star${if (value > 1) "s" else ""}" },
-                        )
+                        ) {
+                            Text(
+                                "★", fontSize = 22.sp,
+                                color = if (value <= draft.rating) Color(0xFFF2B705) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
