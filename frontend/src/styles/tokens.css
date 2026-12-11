@@ -18,6 +18,12 @@
   --action-ink: #ffffff;
   --focus: #1f4fbf;
 
+  /* A custom palette can change these on their own; by default they follow the colors above */
+  --field-rule: var(--rule);
+  --secondary-ink: var(--ink);
+  --secondary-rule: var(--rule);
+  --accent: var(--action);
+
   --plate-red: #d7263d;
   --plate-blue: #1f4fbf;
   --plate-yellow: #f2b705;
@@ -171,8 +177,8 @@ body {
 
 .f-btn--quiet {
   background: transparent;
-  border-color: var(--rule);
-  color: var(--ink);
+  border-color: var(--secondary-rule);
+  color: var(--secondary-ink);
 }
 
 .f-btn--quiet:hover:not(:disabled) {
@@ -223,7 +229,7 @@ body {
   width: 100%;
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 2px solid var(--rule);
+  border: 2px solid var(--field-rule);
   border-radius: var(--radius-s);
   background: var(--paper);
   color: var(--ink);

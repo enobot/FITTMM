@@ -74,7 +74,7 @@ function VolumeBars({ data, xKey, xFormat, unit, labelFor, colors, unitSystem, h
 }
 
 function Volume() {
-  const { theme } = useTheme();
+  const { themeKey } = useTheme();
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -100,7 +100,7 @@ function Volume() {
   const colors = useMemo(
     () => readVars(["action", "rule", "ink-soft", "concrete"]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme]
+    [themeKey]
   );
 
   const unit = weightUnit(unitSystem);

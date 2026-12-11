@@ -39,7 +39,7 @@ function shortDate(iso) {
 }
 
 function Stats() {
-    const { theme } = useTheme();
+    const { themeKey } = useTheme();
     const [days, setDays] = useState(30);
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
@@ -63,7 +63,7 @@ function Stats() {
     const colors = useMemo(
         () => readVars(["action", "plate-green", "rule", "ink-soft", "concrete"]),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [theme]
+        [themeKey]
     );
 
     return (
