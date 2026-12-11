@@ -221,6 +221,11 @@ def back_home():
     """Back to the home screen. If the app closed instead, I open it again so
     the next part still starts from home."""
     back()
+    try:
+        wait_for(id="greetingText", timeout=8)
+        return
+    except RuntimeError:
+        pass
     if find(id="greetingText") is None:
         print("  not back on the home screen, so I'm opening the app again", flush=True)
         open_home()
@@ -299,7 +304,10 @@ def open_home():
     hide_keyboard()
     shell("am", "start", "-W", "-S", "-n", f"{APP}/.ui.auth.LoginActivity")
     wait_for(id="greetingText", timeout=40)
-    pause(3)
+    end = time.time() + 60
+    while time.time() < end and find(contains="Loading"):
+        pause(1)
+    pause(2)
 
 
 # ---------- the demo ----------
@@ -548,12 +556,24 @@ def demo_volume():
     back_home()
 
 
+def plate_count(middle):
+    for node in find_all():
+        if node.text.isdigit() and node.top <= middle <= node.bottom:
+            return int(node.text)
+    return None
+
+
 def plus(label, times=1):
-    row = scroll_to(text=label)
-    middle = row.center[1]
+    """Adds a plate and checks the count went up, because a tap sometimes misses."""
     for _ in range(times):
-        button = [n for n in find_all(text="+") if n.top <= middle <= n.bottom]
-        tap(button[0], 0.6)
+        for _attempt in range(4):
+            middle = scroll_to(text=label).center[1]
+            before = plate_count(middle)
+            button = [n for n in find_all(text="+") if n.top <= middle <= n.bottom]
+            if button:
+                tap(button[0], 0.8)
+            if plate_count(middle) != before:
+                break
 
 
 def demo_plates():
