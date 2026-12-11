@@ -75,6 +75,7 @@ fun FittmmTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
         darkColorScheme(
             primary = Color(0xFF6F95FF), onPrimary = Color(0xFF0E1620),
             secondary = Color(0xFFF2B705), background = palette.background,
+            secondaryContainer = palette.surfaceSelected, onSecondaryContainer = palette.text,
             surface = palette.surface, onSurface = palette.text, onBackground = palette.text,
             onSurfaceVariant = palette.textSecondary, outline = palette.textSecondary,
             error = Color(0xFFFF8A80),
@@ -83,12 +84,19 @@ fun FittmmTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
         lightColorScheme(
             primary = Color(0xFF1F4FBF), onPrimary = Color(0xFFFFFFFF),
             secondary = Color(0xFFF2B705), background = palette.background,
+            secondaryContainer = palette.surfaceSelected, onSecondaryContainer = palette.text,
             surface = palette.surface, onSurface = palette.text, onBackground = palette.text,
             onSurfaceVariant = palette.textSecondary, outline = palette.textSecondary,
             error = Color(0xFFB3261E),
         )
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalFittmmColors provides palette) {
-        MaterialTheme(colorScheme = scheme, typography = FittmmTypography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = FittmmTypography) {
+            // Text outside a Surface would otherwise default to black, unreadable on the dark page
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides scheme.onBackground,
+                content = content,
+            )
+        }
     }
 }

@@ -2,63 +2,97 @@ package com.fittmm.app.ui.plan
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
 import com.fittmm.app.data.Nav
 import com.fittmm.app.data.Week
 import com.fittmm.app.data.WorkoutPlan
-import com.fittmm.app.databinding.ActivityPlanBinding
-import com.fittmm.app.ui.showError
-import com.fittmm.app.ui.wireBack
+import com.fittmm.app.ui.BackBar
+import com.fittmm.app.ui.ErrorText
+import com.fittmm.app.ui.ScreenColumn
+import com.fittmm.app.ui.theme.FittmmTheme
 import java.util.ArrayList
 
 class PlanActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityPlanBinding
-    private lateinit var splitSection: SplitSection
     private val splitVm: SplitViewModel by viewModels()
+    // SplitSetup is edited in place; this tells the screen to read it again
+    private var revision by mutableIntStateOf(0)
+    private var error by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityPlanBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        binding.backBar.screenTitle.text = "Create a plan"
-        wireBack(binding.backBar.backButton)
-        binding.continueButton.setOnClickListener { goNext() }
-        splitSection = SplitSection(this, binding.splitSection, splitVm.setup, ::tickedDays)
-        dayBoxes().forEach { box -> box.setOnCheckedChangeListener { _, _ -> splitSection.renderSuggestion() } }
-        splitSection.render()
+        setContent {
+            FittmmTheme {
+                // One flag per day, Sunday first, the same order as Week.DAYS
+                var ticked by rememberSaveable { mutableStateOf(List(Week.DAYS.size) { false }) }
+                var name by rememberSaveable { mutableStateOf("") }
+                var notes by rememberSaveable { mutableStateOf("") }
+                val days = Week.DAYS.filterIndexed { i, _ -> ticked[i] }
+                ScreenColumn {
+                    BackBar("Create a plan") { onBackPressedDispatcher.onBackPressed() }
+                    Text(
+                        "Pick the days you train. Nothing is saved until you review and confirm.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Week.DAYS.forEachIndexed { i, day ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(ticked[i], { checked -> ticked = ticked.toMutableList().also { it[i] = checked } })
+                            Text(day)
+                        }
+                    }
+                    SplitSection(splitVm.setup, days, revision) { revision++ }
+                    OutlinedTextField(
+                        name, { name = it }, label = { Text("Plan name") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                    OutlinedTextField(
+                        notes, { notes = it }, label = { Text("Notes (optional)") }, minLines = 2,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                    ErrorText(error, Modifier.padding(top = 12.dp))
+                    Button({ goNext(days, name, notes) }, Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                        Text("Choose exercises")
+                    }
+                }
+            }
+        }
     }
 
-    override fun onResume() {
-        super.onResume()
-        // The ticked days are restored after onCreate
-        splitSection.renderSuggestion()
-    }
-
-    /** Sunday first, the same order as Week.DAYS. */
-    private fun dayBoxes() = listOf(
-        binding.daySunday, binding.dayMonday, binding.dayTuesday, binding.dayWednesday,
-        binding.dayThursday, binding.dayFriday, binding.daySaturday
-    )
-
-    private fun tickedDays(): List<String> =
-        dayBoxes().mapIndexedNotNull { index, box -> Week.DAYS[index].takeIf { box.isChecked } }
-
-    private fun goNext() {
-        val days = tickedDays()
+    private fun goNext(days: List<String>, name: String, notes: String) {
         if (days.isEmpty()) {
-            binding.errorText.showError("Pick at least one training day.")
+            error = "Pick at least one training day."
             return
         }
         if (splitVm.setup.preview(days)?.ready == false) {
-            binding.errorText.showError("Tick at least one muscle for each day.")
+            error = "Tick at least one muscle for each day."
             return
         }
         val plan = WorkoutPlan()
-        plan.description = binding.planNotesInput.text?.toString()?.trim().orEmpty()
+        plan.description = notes.trim()
         days.forEach { plan.days[it] = ArrayList() }
-        splitVm.setup.fill(plan, binding.planNameInput.text?.toString().orEmpty())
-        binding.errorText.showError(null)
+        splitVm.setup.fill(plan, name)
+        error = null
         startActivity(
             Intent(this, ExerciseListActivity::class.java)
                 .putExtra(Nav.PLAN, plan.toJson())

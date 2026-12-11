@@ -31,9 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fittmm.app.data.FittmmRepository
 import com.fittmm.app.logic.AccountRules
+import com.fittmm.app.logic.AuthRules
 import com.fittmm.app.ui.BackBar
 import com.fittmm.app.ui.ErrorText
 import com.fittmm.app.ui.ScreenColumn
@@ -56,6 +58,9 @@ class SignupActivity : AppCompatActivity() {
                 var gender by rememberSaveable { mutableStateOf(GENDERS[0]) }
                 var weightText by rememberSaveable { mutableStateOf("") }
                 var heightText by rememberSaveable { mutableStateOf("") }
+                var email by rememberSaveable { mutableStateOf("") }
+                // Not saved across process death on purpose
+                var password by remember { mutableStateOf("") }
                 var busy by rememberSaveable { mutableStateOf(false) }
                 var error by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -64,16 +69,25 @@ class SignupActivity : AppCompatActivity() {
                     birthday, { pickBirthday { birthday = it } },
                     gender, { gender = it },
                     weightText, { weightText = it }, heightText, { heightText = it },
+                    email, { email = it }, password, { password = it },
                     busy, error,
                     onBack = { onBackPressedDispatcher.onBackPressed() },
-                    onSubmit = {
+                    onSubmit = { withGoogle ->
                         val details = validate(first.trim(), last.trim(), birthday, gender, weightText, heightText) {
                             error = it
                         }
-                        if (details != null) {
+                        val problem = if (withGoogle) null else AuthRules.signupProblem(email, password)
+                        if (details != null && problem != null) {
+                            error = problem
+                        } else if (details != null) {
                             error = null
                             busy = true
-                            signUp(details, onFail = { busy = false; error = it })
+                            val fail = { message: String -> busy = false; error = message }
+                            if (withGoogle) {
+                                signUp(details, onFail = fail)
+                            } else {
+                                signUpWithEmail(details, email, password, "${first.trim()} ${last.trim()}", onFail = fail)
+                            }
                         }
                     },
                 )
@@ -115,19 +129,25 @@ class SignupActivity : AppCompatActivity() {
     }
 
     private fun signUp(details: JSONObject, onFail: (String) -> Unit) {
-        continueWithGoogle(repo,
-            onDone = { isNew ->
-                if (isDestroyed) return@continueWithGoogle
-                if (isNew) {
-                    routeAfterSignIn(repo, details)
-                } else {
-                    // This Google account already has data on this phone; I keep it rather than overwrite it
-                    Toast.makeText(this, "Welcome back. This Google account already has an account on this phone.",
-                        Toast.LENGTH_LONG).show()
-                    routeAfterSignIn(repo)
-                }
-            },
+        continueWithGoogle(repo, onDone = { isNew -> afterSignUp(details, isNew) },
             onError = { message -> if (!isDestroyed) onFail(message) })
+    }
+
+    private fun signUpWithEmail(details: JSONObject, email: String, password: String, name: String, onFail: (String) -> Unit) {
+        emailSignUp(repo, email, password, name, onDone = { isNew -> afterSignUp(details, isNew) },
+            onError = { message -> if (!isDestroyed) onFail(message) })
+    }
+
+    private fun afterSignUp(details: JSONObject, isNew: Boolean) {
+        if (isDestroyed) return
+        if (isNew) {
+            routeAfterSignIn(repo, details)
+        } else {
+            // This account already has data on this phone; I keep it rather than overwrite it
+            Toast.makeText(this, "Welcome back. This account already has data on this phone.",
+                Toast.LENGTH_LONG).show()
+            routeAfterSignIn(repo)
+        }
     }
 
     /** Blank is allowed (0); anything else must be a positive number. Null means invalid. */
@@ -150,7 +170,8 @@ private fun SignupScreen(
     birthday: String, onBirthday: () -> Unit,
     gender: String, onGender: (String) -> Unit,
     weight: String, onWeight: (String) -> Unit, height: String, onHeight: (String) -> Unit,
-    busy: Boolean, error: String?, onBack: () -> Unit, onSubmit: () -> Unit,
+    email: String, onEmail: (String) -> Unit, password: String, onPassword: (String) -> Unit,
+    busy: Boolean, error: String?, onBack: () -> Unit, onSubmit: (withGoogle: Boolean) -> Unit,
 ) {
     val genders = listOf("Gender (optional)", "Female", "Male", "Non-binary", "Prefer not to say")
     var menuOpen by remember { mutableStateOf(false) }
@@ -158,7 +179,7 @@ private fun SignupScreen(
         BackBar("Sign up", onBack)
         Text("Create your account", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 8.dp))
         Text(
-            "Tell us a little about you, then pick your Google account. Everything you save stays on this phone.",
+            "Tell us a little about you, then choose an email and password, or use Google. Firebase, Google's sign-in service, checks who you are; everything you save in FITTMM stays on this phone.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 16.dp),
         )
@@ -187,9 +208,19 @@ private fun SignupScreen(
             keyboardOptions = decimal, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         OutlinedTextField(height, onHeight, label = { Text("Height inches (optional)") }, singleLine = true,
             keyboardOptions = decimal, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        OutlinedTextField(email, onEmail, label = { Text("Email") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
+        OutlinedTextField(password, onPassword, label = { Text("Password (8+ characters, a letter and a number)") },
+            singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         ErrorText(error, Modifier.padding(top = 12.dp))
-        Button(onClick = onSubmit, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-            Text(if (busy) "Creating your account..." else "Sign up with Google")
+        Button(onClick = { onSubmit(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            Text(if (busy) "Creating your account..." else "Sign up")
+        }
+        OutlinedButton(onClick = { onSubmit(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text("Sign up with Google")
         }
     }
 }

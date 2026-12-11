@@ -19,8 +19,8 @@ const val DEBUG_TEST_EMAIL = "test-account@example.com"
 
 /**
  * "Continue with Google". Android's Credential Manager shows the Google
- * accounts on the phone and returns the one picked. I keep only its email
- * and name, on this phone; there's no FITTMM account server.
+ * accounts on the phone and returns the one picked; Firebase Authentication
+ * checks its ID token. I keep only the email and name, on this phone.
  *
  * onDone gets whether the account is new on this phone; onError gets "" when
  * the person simply backed out.
@@ -52,12 +52,12 @@ fun AppCompatActivity.continueWithGoogle(
                 credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
             ) {
                 val google = GoogleIdTokenCredential.createFrom(credential.data)
-                repo.auth().signInWithGoogle(
-                    google.id,
+                firebaseWithGoogle(
+                    repo, google.idToken, google.id,
                     google.displayName.orEmpty(),
                     google.givenName.orEmpty(),
                     google.familyName.orEmpty(),
-                    callback(onDone, onError),
+                    onDone, onError,
                 )
             } else {
                 onError("Google didn't return an account. Try again.")
@@ -72,7 +72,7 @@ fun AppCompatActivity.continueWithGoogle(
     }
 }
 
-private fun callback(onDone: (Boolean) -> Unit, onError: (String) -> Unit) =
+internal fun callback(onDone: (Boolean) -> Unit, onError: (String) -> Unit) =
     object : FittmmRepository.ValueCallback<Boolean> {
         override fun onSuccess(value: Boolean?) = onDone(value == true)
         override fun onError(message: String) = onError(message)

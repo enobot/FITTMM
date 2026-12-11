@@ -2,128 +2,130 @@ package com.fittmm.app.ui.plan
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import com.fittmm.app.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fittmm.app.data.FittmmRepository
 import com.fittmm.app.data.Nav
 import com.fittmm.app.data.Week
 import com.fittmm.app.data.WorkoutPlan
-import com.fittmm.app.databinding.ActivityReviewBinding
-import com.fittmm.app.ui.dp
+import com.fittmm.app.ui.BackBar
+import com.fittmm.app.ui.ErrorText
+import com.fittmm.app.ui.ScreenColumn
 import com.fittmm.app.ui.requireSignedIn
-import com.fittmm.app.ui.showError
-import com.fittmm.app.ui.wireBack
-import com.google.android.material.button.MaterialButton
+import com.fittmm.app.ui.theme.FittmmTheme
 import java.util.ArrayList
 
 class ReviewActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityReviewBinding
     private val vm: ReviewViewModel by viewModels()
     private val repo = FittmmRepository()
+    // The plan is edited in place, so this tells the screen when to read it again
+    private var edits by mutableIntStateOf(0)
+    private var error by mutableStateOf<String?>(null)
+    private var saving by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityReviewBinding.inflate(layoutInflater)
-        setContentView(binding.root)
         if (!requireSignedIn(repo)) {
             return
         }
         if (vm.plan == null) {
             vm.plan = WorkoutPlan.fromJson(intent.getStringExtra(Nav.PLAN))
         }
-        binding.backBar.screenTitle.text = "Review"
-        wireBack(binding.backBar.backButton)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 returnPlan()
             }
         })
-        binding.saveButton.setOnClickListener { save() }
-        render()
+        setContent {
+            FittmmTheme {
+                ScreenColumn(scroll = false) {
+                    BackBar("Review") { onBackPressedDispatcher.onBackPressed() }
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                        edits.let { vm.plan?.let { plan -> PlanSummary(plan) } }
+                    }
+                    ErrorText(error)
+                    Button(
+                        { save() }, enabled = !saving,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    ) { Text(if (saving) "Saving..." else "Looks good") }
+                }
+            }
+        }
     }
 
-    private fun render() {
-        val plan = vm.plan ?: return
-        binding.reviewList.removeAllViews()
-        val title = TextView(this)
-        title.text = plan.name.ifBlank { "My plan" }
-        title.textSize = 22f
-        title.setTextColor(getColor(R.color.text))
-        binding.reviewList.addView(title)
+    @androidx.compose.runtime.Composable
+    private fun PlanSummary(plan: WorkoutPlan) {
+        val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(plan.name.ifBlank { "My plan" }, fontSize = 22.sp)
         if (plan.description.isNotBlank()) {
-            val notes = TextView(this)
-            notes.text = plan.description
-            notes.setTextColor(getColor(R.color.textSecondary))
-            notes.setPadding(0, dp(8), 0, dp(8))
-            binding.reviewList.addView(notes)
+            Text(plan.description, color = secondary, modifier = Modifier.padding(vertical = 8.dp))
         }
         if (intent.getBooleanExtra(Nav.REPLACES, false)) {
-            val warning = TextView(this)
-            warning.text = "Saving replaces your current weekly schedule."
-            warning.setTextColor(getColor(R.color.accent))
-            warning.setPadding(0, dp(8), 0, 0)
-            binding.reviewList.addView(warning)
+            Text(
+                "Saving replaces your current weekly schedule.", color = Color(0xFFF2B705),
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         for (day in Week.DAYS) {
-            if (!plan.days.containsKey(day)) {
-                continue
-            }
-            val header = TextView(this)
-            header.text = day
-            header.textSize = 18f
-            header.setTextColor(getColor(R.color.primary))
-            header.setPadding(0, dp(16), 0, dp(4))
-            binding.reviewList.addView(header)
+            if (!plan.days.containsKey(day)) continue
+            Text(
+                day, fontSize = 18.sp, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+            )
             val names = plan.days[day] ?: emptyList()
             if (names.isEmpty()) {
-                val rest = TextView(this)
-                rest.text = "REST"
-                rest.setTextColor(getColor(R.color.textSecondary))
-                binding.reviewList.addView(rest)
+                Text("REST", color = secondary)
                 continue
             }
             for (name in names.toList()) {
-                binding.reviewList.addView(exerciseRow(plan, day, name))
+                val summary = plan.target(day, name)?.summary().orEmpty()
+                Row(
+                    Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(if (summary.isEmpty()) name else "$name\n$summary", modifier = Modifier.weight(1f))
+                    OutlinedButton({
+                        val current = ArrayList(plan.days[day] ?: emptyList())
+                        current.removeAll { it.equals(name, true) }
+                        plan.days[day] = current
+                        edits++
+                    }) { Text("Remove") }
+                }
             }
         }
-    }
-
-    private fun exerciseRow(plan: WorkoutPlan, day: String, name: String): LinearLayout {
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = android.view.Gravity.CENTER_VERTICAL
-        val label = TextView(this)
-        val summary = plan.target(day, name)?.summary().orEmpty()
-        label.text = if (summary.isEmpty()) name else "$name\n$summary"
-        label.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        label.setTextColor(getColor(R.color.text))
-        val remove = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
-        remove.text = "Remove"
-        remove.isAllCaps = false
-        remove.setOnClickListener {
-            val current = ArrayList(plan.days[day] ?: emptyList())
-            current.removeAll { it.equals(name, true) }
-            plan.days[day] = current
-            render()
-        }
-        row.addView(label)
-        row.addView(remove)
-        return row
     }
 
     private fun save() {
         val plan = vm.plan ?: return
         if (!plan.hasSelections()) {
-            binding.errorText.showError("Add at least one exercise.")
+            error = "Add at least one exercise."
             return
         }
-        binding.errorText.showError(null)
-        binding.saveButton.isEnabled = false
-        binding.saveButton.text = "Saving..."
+        error = null
+        saving = true
         repo.savePlan(plan, object : FittmmRepository.Done {
             override fun onSuccess() {
                 if (isDestroyed) return
@@ -134,9 +136,8 @@ class ReviewActivity : AppCompatActivity() {
 
             override fun onError(message: String) {
                 if (isDestroyed) return
-                binding.saveButton.isEnabled = true
-                binding.saveButton.text = "Looks good"
-                binding.errorText.showError(message)
+                saving = false
+                error = message
             }
         })
     }

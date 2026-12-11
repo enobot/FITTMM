@@ -14,11 +14,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.ColumnScope
 import com.fittmm.app.ui.theme.fittmm
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import android.graphics.Typeface
@@ -98,4 +108,58 @@ fun Card(modifier: Modifier = Modifier, selected: Boolean = false, content: @Com
         modifier.background(color, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(16.dp),
         content = content,
     )
+}
+
+/** A button that opens a menu of choices, in place of the XML Spinner. */
+@Composable
+fun Dropdown(
+    description: String,
+    labels: List<String>,
+    selected: Int,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedButton(
+            onClick = { open = true },
+            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
+                .describedAs(description),
+        ) {
+            Text(labels.getOrElse(selected) { "" }, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+            Text(" ▾")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            labels.forEachIndexed { index, label ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = { open = false; onPick(index) },
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.describedAs(description: String): Modifier =
+    this.then(Modifier.semantics { contentDescription = description })
+
+/** A condensed section heading, like TextAppearance.FITTMM.Section. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
+}
+
+/** Small secondary text, like TextAppearance.FITTMM.Label. */
+@Composable
+fun Label(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+}
+
+/** A line of feedback under a form: green when it worked, red when it didn't. */
+class Note(val text: String, val ok: Boolean)
+
+@Composable
+fun NoteText(note: Note?, modifier: Modifier = Modifier) {
+    if (note == null || note.text.isEmpty()) return
+    Text(note.text, color = if (note.ok) MaterialTheme.fittmm.good else MaterialTheme.colorScheme.error, modifier = modifier)
 }
