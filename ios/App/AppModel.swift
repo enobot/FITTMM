@@ -91,7 +91,8 @@ final class AppModel {
         }
         data = AppData()
         state = .ready
-        UserDefaults.standard.removeObject(forKey: "welcomed")
-        UserDefaults.standard.removeObject(forKey: "theme")
+        // Written rather than removed, so the screens that watch these notice
+        UserDefaults.standard.set(false, forKey: "welcomed")
+        UserDefaults.standard.set("system", forKey: "theme")
     }
 }

@@ -66,12 +66,14 @@ jobs:
             cd "$RUNNER_TEMP/out/screenshots"
             # Exported files have random names; the manifest knows what each one is
             python3 -c "
-          import json, os
+          import json, os, re
           for test in json.load(open('manifest.json')):
               for a in test['attachments']:
                   old, new = a['exportedFileName'], a.get('suggestedHumanReadableName', '')
                   if new and os.path.exists(old):
-                      os.rename(old, new.split('_0_')[0] + os.path.splitext(old)[1])
+                      # Upload refuses quotes, colons and the like in names
+                      safe = re.sub('[^A-Za-z0-9 ._-]', '', new.split('_0_')[0]) or 'attachment'
+                      os.rename(old, safe + os.path.splitext(old)[1])
           "
           fi
       - uses: actions/upload-artifact@v4

@@ -177,11 +177,13 @@ struct WelcomeView: View {
                     Note(text: message)
                     PrimaryButton("Save and continue", action: save)
                         .disabled(saving)
-                    Button("Skip for now") { welcomed = true }
-                        .frame(maxWidth: .infinity)
                 }
             }
             .navigationTitle("FITTMM")
+            // In the bar, so it can be seen without scrolling past the form
+            .toolbar {
+                Button("Skip for now") { welcomed = true }
+            }
         }
     }
 

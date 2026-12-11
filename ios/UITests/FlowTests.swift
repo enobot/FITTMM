@@ -151,11 +151,14 @@ final class FlowTests: XCTestCase {
         shot("21-home-dark")
         try audit("Home")
         tab("Exercises")
+        expect("exercises with photos")
+        shot("22-library-dark")
         try audit("Exercises")
         tab("Volume")
+        expect("No sets logged in this range yet.")
         try audit("Volume")
         tab("Settings")
-        shot("22-settings-dark")
+        shot("23-settings-dark")
         try audit("Settings")
     }
 
@@ -169,6 +172,8 @@ final class FlowTests: XCTestCase {
     }
 
     private func audit(_ screen: String) throws {
+        // A screen still sliding in reads as low contrast
+        Thread.sleep(forTimeInterval: 2)
         try app.performAccessibilityAudit { issue in
             // Printed so the build log says which element it was
             print("error: accessibility on \(screen): \(issue.compactDescription): \(issue.element?.debugDescription.prefix(300) ?? "")")
@@ -191,16 +196,24 @@ final class FlowTests: XCTestCase {
     private func reveal(_ element: XCUIElement) {
         _ = element.waitForExistence(timeout: 3)
         var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 12 {
-            // Down the page first, then back up for things above
-            if swipes < 8 {
-                app.swipeUp()
+        while !(element.exists && element.isHittable) && swipes < 30 {
+            if element.exists && !element.frame.isEmpty {
+                // Slowly toward it, so it isn't flung past
+                if element.frame.midY < app.frame.midY {
+                    app.swipeDown(velocity: .slow)
+                } else {
+                    app.swipeUp(velocity: .slow)
+                }
+            } else if swipes < 15 {
+                // Not on screen yet: down the page first, then back up
+                app.swipeUp(velocity: .slow)
             } else {
-                app.swipeDown(velocity: .fast)
+                app.swipeDown(velocity: .slow)
             }
             swipes += 1
         }
-        XCTAssertTrue(element.exists && element.isHittable, "Can't reach \(element)")
+        let place = element.exists ? "at \(element.frame) of \(app.frame)" : "not found"
+        XCTAssertTrue(element.exists && element.isHittable, "Can't reach \(element), \(place)")
     }
 
     private func element(containing text: String) -> XCUIElement {
